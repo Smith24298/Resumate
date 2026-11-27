@@ -1,6 +1,7 @@
 .env
 .env.*
 !.env.example
+!.env.docker.example
 
 backend/.venv/
 __pycache__/
@@ -14,3 +15,6 @@ app/web/node_modules/
 *.egg-info/
 dist/
 build/
+
+graphify-out
+.opencode
