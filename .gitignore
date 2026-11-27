@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+
+backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+app/web/node_modules/
+
+# Python packaging
+*.egg-info/
+dist/
+build/

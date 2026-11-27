@@ -1,0 +1,66 @@
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "resumate-backend"
+version = "0.1.0"
+description = "Backend API and AI services for Resumate"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "pydantic-settings",
+    "sqlalchemy",
+    "alembic",
+    "psycopg[binary]",
+    "redis",
+    "celery",
+    "pymupdf",
+    "python-docx",
+]
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "httpx",
+    "ruff",
+    "poethepoet",
+]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app", "app.*"]
+namespaces = false
+
+
+[tool.poe.tasks]
+
+# Development server
+dev = "uvicorn app.main:app --reload"
+
+# Testing
+test = "pytest -v"
+
+# Code quality
+lint = "ruff check app"
+format = "ruff format app"
+format-check = "ruff format --check app"
+
+# Database migrations
+migrate = "alembic upgrade head"
+migration-check = "alembic check"
+
+# Generate a migration
+migration = "alembic revision --autogenerate"
