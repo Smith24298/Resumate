@@ -1,13 +1,53 @@
+from urllib.parse import urlsplit
 from uuid import UUID
 
 import jwt
-from fastapi import Cookie, Depends, HTTPException, status
+from fastapi import Cookie, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database.dependencies import get_db
 from app.modules.auth.tokens import decode_access_token
 from app.modules.users.models import User
+
+
+def _normalized_origin(origin: str) -> tuple[str, str, int] | None:
+    try:
+        parsed = urlsplit(origin)
+        hostname = parsed.hostname
+        port = parsed.port
+    except ValueError:
+        return None
+
+    if (
+        parsed.scheme not in {"http", "https"}
+        or hostname is None
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.path not in ("", "/")
+        or parsed.query
+        or parsed.fragment
+    ):
+        return None
+
+    effective_port = port or (443 if parsed.scheme == "https" else 80)
+    return parsed.scheme, hostname.lower(), effective_port
+
+
+def require_same_origin(request: Request) -> None:
+    """Reject browser requests carrying an Origin from a different origin."""
+
+    origin = request.headers.get("origin")
+    if origin is None:
+        return
+
+    request_origin = _normalized_origin(str(request.base_url))
+    supplied_origin = _normalized_origin(origin)
+    if request_origin is None or supplied_origin != request_origin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cross-origin request rejected",
+        )
 
 
 def get_current_user(

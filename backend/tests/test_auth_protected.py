@@ -1,11 +1,13 @@
-
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import jwt
+import pytest
 from sqlalchemy import select
 
 from app.core.config import settings
+from app.modules.auth.models import RefreshToken
+from app.modules.auth.refresh_tokens import hash_refresh_token
 from app.modules.users.models import User
 
 
@@ -58,6 +60,36 @@ def test_profile_rejects_invalid_access_token(client):
     assert response.json()["detail"] == "Invalid or expired access token"
 
 
+@pytest.mark.parametrize("token_kind", ["tampered", "wrong_type"])
+def test_profile_rejects_tampered_and_wrong_type_access_tokens(client, token_kind):
+    now = datetime.now(UTC)
+    payload = {
+        "sub": str(uuid4()),
+        "iat": now,
+        "exp": now + timedelta(minutes=15),
+        "jti": str(uuid4()),
+        "iss": settings.JWT_ISSUER,
+        "aud": settings.JWT_AUDIENCE,
+        "type": "refresh" if token_kind == "wrong_type" else "access",
+    }
+    token = jwt.encode(
+        payload,
+        settings.JWT_SECRET_KEY,
+        algorithm=settings.JWT_ALGORITHM,
+    )
+    if token_kind == "tampered":
+        header, body, signature = token.split(".")
+        replacement = "A" if signature[0] != "A" else "B"
+        token = f"{header}.{body}.{replacement}{signature[1:]}"
+
+    response = client.get(
+        "/api/v1/users/me",
+        headers={"Cookie": f"access_token={token}"},
+    )
+
+    assert response.status_code == 401
+
+
 def test_profile_rejects_expired_access_token(client):
     now = datetime.now(UTC)
 
@@ -84,11 +116,10 @@ def test_profile_rejects_expired_access_token(client):
 
 
 def test_profile_rejects_deleted_user(client, db_session):
-    register_and_login(client)
+    login_response = register_and_login(client)
+    refresh_token = login_response.cookies["refresh_token"]
 
-    user = db_session.scalar(
-        select(User).where(User.email == "protected@example.com")
-    )
+    user = db_session.scalar(select(User).where(User.email == "protected@example.com"))
 
     assert user is not None
 
@@ -99,3 +130,11 @@ def test_profile_rejects_deleted_user(client, db_session):
 
     assert response.status_code == 401
     assert response.json()["detail"] == "User not found"
+    assert (
+        db_session.scalar(
+            select(RefreshToken).where(
+                RefreshToken.token_hash == hash_refresh_token(refresh_token)
+            )
+        )
+        is None
+    )

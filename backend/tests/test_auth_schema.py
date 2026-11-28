@@ -1,4 +1,3 @@
-
 import pytest
 from pydantic import ValidationError
 
@@ -56,6 +55,39 @@ def test_registration_rejects_weak_password(password):
 
 
 @pytest.mark.parametrize(
+    "password",
+    [
+        "Aa1!aaa",
+        "Aa1!" + "a" * 125,
+    ],
+)
+def test_registration_rejects_password_outside_length_limits(password):
+    with pytest.raises(ValidationError):
+        RegisterRequest(
+            full_name="Smith Faldu",
+            email="smith@example.com",
+            password=password,
+        )
+
+
+@pytest.mark.parametrize(
+    "password",
+    [
+        "Aa1!aaaa",
+        "Aa1!" + "a" * 124,
+    ],
+)
+def test_registration_accepts_password_length_boundaries(password):
+    payload = RegisterRequest(
+        full_name="Smith Faldu",
+        email="smith@example.com",
+        password=password,
+    )
+
+    assert payload.password == password
+
+
+@pytest.mark.parametrize(
     "full_name",
     [
         "",
@@ -100,3 +132,9 @@ def test_login_does_not_enforce_registration_password_strength():
     )
 
     assert payload.password == "old"
+
+
+@pytest.mark.parametrize("password", ["", "a" * 129])
+def test_login_rejects_password_outside_length_limits(password):
+    with pytest.raises(ValidationError):
+        LoginRequest(email="smith@example.com", password=password)

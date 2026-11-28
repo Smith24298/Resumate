@@ -6,7 +6,6 @@ from sqlalchemy import select
 from app.modules.auth.security import verify_password
 from app.modules.users.models import User
 
-
 REGISTER_URL = "/api/v1/auth/register"
 
 
@@ -75,9 +74,7 @@ def test_register_stores_hashed_password(client, db_session):
 
     assert response.status_code == 201
 
-    user = db_session.scalar(
-        select(User).where(User.email == payload["email"])
-    )
+    user = db_session.scalar(select(User).where(User.email == payload["email"]))
 
     assert user is not None
     assert user.hashed_password != payload["password"]
@@ -176,8 +173,6 @@ def test_register_does_not_create_user_for_invalid_input(
 
     assert response.status_code == 422
 
-    user = db_session.scalar(
-        select(User).where(User.email == payload["email"])
-    )
+    user = db_session.scalar(select(User).where(User.email == payload["email"]))
 
     assert user is None

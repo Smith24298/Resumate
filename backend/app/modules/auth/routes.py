@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.database.dependencies import get_db
+from app.modules.auth.dependencies import require_same_origin
 from app.modules.auth.schemas import LoginRequest, RegisterRequest, UserResponse
 from app.modules.auth.services import (
     RefreshTokenReuseError,
@@ -18,7 +19,10 @@ router = APIRouter()
 
 
 @router.post(
-    "/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED
+    "/register",
+    response_model=UserResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_same_origin)],
 )
 def register_user_endpoint(
     payload: RegisterRequest,
@@ -46,7 +50,11 @@ def register_user_endpoint(
     return UserResponse.model_validate(user)
 
 
-@router.post("/login", response_model=UserResponse)
+@router.post(
+    "/login",
+    response_model=UserResponse,
+    dependencies=[Depends(require_same_origin)],
+)
 def login_user_endpoint(
     payload: LoginRequest, response: Response, db: Session = Depends(get_db)
 ) -> UserResponse:
@@ -97,7 +105,11 @@ def login_user_endpoint(
     return result.user
 
 
-@router.post("/refresh-token", response_model=UserResponse)
+@router.post(
+    "/refresh-token",
+    response_model=UserResponse,
+    dependencies=[Depends(require_same_origin)],
+)
 def refresh_access_token(
     response: Response,
     refresh_token: str | None = Cookie(default=None),
@@ -150,7 +162,7 @@ def refresh_access_token(
     return UserResponse.model_validate(db.get(User, user_id))
 
 
-@router.post("/logout")
+@router.post("/logout", dependencies=[Depends(require_same_origin)])
 def logout_user_endpoint(
     response: Response,
     refresh_token: str | None = Cookie(default=None),

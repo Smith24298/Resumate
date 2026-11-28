@@ -35,6 +35,7 @@ def decode_access_token(token: str) -> Any:
             algorithms=[settings.JWT_ALGORITHM],
             audience=settings.JWT_AUDIENCE,
             issuer=settings.JWT_ISSUER,
+            options={"require": ["exp", "sub", "iat", "jti", "iss", "aud", "type"]},
         )
         if payload.get("type") != "access":
             raise jwt.InvalidTokenError("Invalid token type")

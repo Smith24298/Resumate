@@ -51,9 +51,9 @@ dev = "uvicorn app.main:app --reload"
 test = "pytest -v"
 
 # Code quality
-lint = "ruff check app"
-format = "ruff format app"
-format-check = "ruff format --check app"
+lint = "ruff check app tests"
+format = "ruff format app tests"
+format-check = "ruff format --check app tests"
 
 # Database migrations
 # Database migrations

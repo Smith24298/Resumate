@@ -1,3 +1,5 @@
+import hashlib
+import re
 
 from app.modules.auth.refresh_tokens import (
     generate_refresh_token,
@@ -9,14 +11,14 @@ def test_refresh_token_is_generated():
     token = generate_refresh_token()
 
     assert isinstance(token, str)
-    assert len(token) > 0
+    assert len(token) == 86
+    assert re.fullmatch(r"[A-Za-z0-9_-]+", token)
 
 
 def test_refresh_tokens_are_unique():
-    token_a = generate_refresh_token()
-    token_b = generate_refresh_token()
+    tokens = {generate_refresh_token() for _ in range(50)}
 
-    assert token_a != token_b
+    assert len(tokens) == 50
 
 
 def test_refresh_token_hash_is_deterministic():
@@ -26,10 +28,9 @@ def test_refresh_token_hash_is_deterministic():
 
 
 def test_refresh_token_hash_is_sha256():
-    token = generate_refresh_token()
-    hashed = hash_refresh_token(token)
+    token = "known-refresh-token"
 
-    assert len(hashed) == 64
+    assert hash_refresh_token(token) == hashlib.sha256(token.encode()).hexdigest()
 
 
 def test_different_tokens_have_different_hashes():

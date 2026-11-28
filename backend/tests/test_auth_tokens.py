@@ -1,4 +1,3 @@
-
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
@@ -71,6 +70,98 @@ def test_expired_token_is_rejected():
         decode_access_token(token)
 
 
+def test_token_expired_at_boundary_is_rejected():
+    now = datetime.now(UTC)
+    token = jwt.encode(
+        {
+            "sub": str(uuid4()),
+            "iat": now - timedelta(minutes=15),
+            "exp": now - timedelta(seconds=1),
+            "jti": str(uuid4()),
+            "iss": settings.JWT_ISSUER,
+            "aud": settings.JWT_AUDIENCE,
+            "type": "access",
+        },
+        settings.JWT_SECRET_KEY,
+        algorithm=settings.JWT_ALGORITHM,
+    )
+
+    with pytest.raises(jwt.ExpiredSignatureError):
+        decode_access_token(token)
+
+
+@pytest.mark.parametrize("claim", ["exp", "sub", "iat", "jti", "iss", "aud", "type"])
+def test_token_missing_required_claim_is_rejected(claim):
+    now = datetime.now(UTC)
+    payload = {
+        "sub": str(uuid4()),
+        "iat": now,
+        "exp": now + timedelta(minutes=15),
+        "jti": str(uuid4()),
+        "iss": settings.JWT_ISSUER,
+        "aud": settings.JWT_AUDIENCE,
+        "type": "access",
+    }
+    del payload[claim]
+
+    token = jwt.encode(
+        payload,
+        settings.JWT_SECRET_KEY,
+        algorithm=settings.JWT_ALGORITHM,
+    )
+
+    with pytest.raises(jwt.InvalidTokenError):
+        decode_access_token(token)
+
+
+def test_token_signed_with_wrong_secret_is_rejected():
+    token = jwt.encode(
+        {
+            "sub": str(uuid4()),
+            "iat": datetime.now(UTC),
+            "exp": datetime.now(UTC) + timedelta(minutes=15),
+            "jti": str(uuid4()),
+            "iss": settings.JWT_ISSUER,
+            "aud": settings.JWT_AUDIENCE,
+            "type": "access",
+        },
+        "different-secret-key-that-is-at-least-32-bytes",
+        algorithm=settings.JWT_ALGORITHM,
+    )
+
+    with pytest.raises(jwt.InvalidTokenError):
+        decode_access_token(token)
+
+
+@pytest.mark.parametrize(
+    ("claim", "value"),
+    [
+        ("iss", "https://wrong-issuer.example"),
+        ("aud", "wrong-api"),
+    ],
+)
+def test_token_with_wrong_issuer_or_audience_is_rejected(claim, value):
+    now = datetime.now(UTC)
+    payload = {
+        "sub": str(uuid4()),
+        "iat": now,
+        "exp": now + timedelta(minutes=15),
+        "jti": str(uuid4()),
+        "iss": settings.JWT_ISSUER,
+        "aud": settings.JWT_AUDIENCE,
+        "type": "access",
+    }
+    payload[claim] = value
+    token = jwt.encode(
+        payload,
+        settings.JWT_SECRET_KEY,
+        algorithm=settings.JWT_ALGORITHM,
+    )
+
+    with pytest.raises(jwt.InvalidTokenError):
+        decode_access_token(token)
+
+
 def test_tampered_token_is_rejected():
     token = create_access_token(uuid4())
     header, payload, signature = token.split(".")
@@ -80,6 +171,11 @@ def test_tampered_token_is_rejected():
 
     with pytest.raises(jwt.InvalidTokenError):
         decode_access_token(tampered_token)
+
+
+def test_malformed_token_is_rejected():
+    with pytest.raises(jwt.InvalidTokenError):
+        decode_access_token("not-a-jwt")
 
 
 def test_wrong_token_type_is_rejected():

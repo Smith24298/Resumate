@@ -1,4 +1,4 @@
-
+import pytest
 from sqlalchemy import select
 
 from app.modules.auth.models import RefreshToken
@@ -25,6 +25,12 @@ def register_and_login(client):
 
     assert response.status_code == 200
     return response
+
+
+def refresh_with_token(client, token):
+    client.cookies.clear()
+    client.cookies.set("refresh_token", token)
+    return client.post("/api/v1/auth/refresh-token")
 
 
 def test_refresh_token_success(client, db_session):
@@ -74,8 +80,12 @@ def test_refresh_rejects_missing_cookie(client):
     assert response.status_code == 401
 
 
-def test_refresh_rejects_invalid_cookie(client):
-    client.cookies.set("refresh_token", "invalid-token")
+@pytest.mark.parametrize(
+    "invalid_token",
+    ["invalid-token", "%", "null", "A" * 10000],
+)
+def test_refresh_rejects_invalid_cookie(client, invalid_token):
+    client.cookies.set("refresh_token", invalid_token)
 
     response = client.post("/api/v1/auth/refresh-token")
 
@@ -113,13 +123,8 @@ def test_reused_refresh_token_revokes_entire_family(client, db_session):
     first_refresh = client.post("/api/v1/auth/refresh-token")
     assert first_refresh.status_code == 200
 
-    replacement_token = first_refresh.cookies["refresh_token"]
-
     # Replay the original token.
-    replay_response = client.post(
-        "/api/v1/auth/refresh-token",
-        cookies={"refresh_token": original_token},
-    )
+    replay_response = refresh_with_token(client, original_token)
 
     assert replay_response.status_code == 401
     assert replay_response.json()["detail"] == "Refresh token reuse detected"
@@ -130,8 +135,7 @@ def test_reused_refresh_token_revokes_entire_family(client, db_session):
             RefreshToken.family_id
             == db_session.scalar(
                 select(RefreshToken.family_id).where(
-                    RefreshToken.token_hash
-                    == hash_refresh_token(original_token)
+                    RefreshToken.token_hash == hash_refresh_token(original_token)
                 )
             )
         )
@@ -150,16 +154,13 @@ def test_reused_refresh_token_cannot_be_used_again(client):
     assert first_refresh.status_code == 200
 
     # Reuse original token.
-    first_replay = client.post(
-        "/api/v1/auth/refresh-token",
-        cookies={"refresh_token": original_token},
-    )
+    first_replay = refresh_with_token(client, original_token)
     assert first_replay.status_code == 401
 
     # Try using the replacement token after family revocation.
-    second_replay = client.post(
-        "/api/v1/auth/refresh-token",
-        cookies={"refresh_token": first_refresh.cookies["refresh_token"]},
+    second_replay = refresh_with_token(
+        client,
+        first_refresh.cookies["refresh_token"],
     )
 
     assert second_replay.status_code == 401

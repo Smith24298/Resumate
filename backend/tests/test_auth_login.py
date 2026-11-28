@@ -1,8 +1,9 @@
-
 from http.cookies import SimpleCookie
 
+import pytest
 from sqlalchemy import select
 
+from app.core.config import settings
 from app.modules.auth.models import RefreshToken
 from app.modules.auth.refresh_tokens import hash_refresh_token
 
@@ -60,9 +61,22 @@ def test_login_success(client, db_session):
 
     assert cookies["access_token"]["samesite"] == "lax"
     assert cookies["refresh_token"]["samesite"] == "lax"
+    assert bool(cookies["access_token"]["secure"]) == (settings.APP_ENV == "production")
+    assert bool(cookies["refresh_token"]["secure"]) == (
+        settings.APP_ENV == "production"
+    )
 
-    # Refresh cookie should only be sent to the refresh endpoint.
+    # Both cookie paths are shared with the logout deletion path.
     assert cookies["refresh_token"]["path"] == "/"
+    assert cookies["access_token"]["path"] == "/"
+    assert not cookies["refresh_token"]["domain"]
+    assert not cookies["access_token"]["domain"]
+    assert int(cookies["access_token"]["max-age"]) == (
+        settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+    )
+    assert int(cookies["refresh_token"]["max-age"]) == (
+        settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60
+    )
 
     # Verify that only the hash is stored in the database.
     raw_refresh_token = response.cookies["refresh_token"]
@@ -76,6 +90,27 @@ def test_login_success(client, db_session):
     assert stored_token is not None
     assert stored_token.token_hash != raw_refresh_token
     assert stored_token.revoked_at is None
+
+
+def test_login_cookies_are_secure_in_production(client, monkeypatch):
+    monkeypatch.setattr(settings, "APP_ENV", "production")
+    register_test_user(client)
+
+    response = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "smith@example.com",
+            "password": "StrongPassword123!",
+        },
+    )
+
+    cookies = SimpleCookie()
+    for header in response.headers.get_list("set-cookie"):
+        cookies.load(header)
+
+    assert response.status_code == 200
+    assert cookies["access_token"]["secure"]
+    assert cookies["refresh_token"]["secure"]
 
 
 def test_login_rejects_wrong_password(client):
@@ -134,3 +169,45 @@ def test_login_rejects_missing_fields(client):
     )
 
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "password",
+    ["WrongPassword123!", "NoSuchPassword123!"],
+)
+def test_failed_login_does_not_create_refresh_token(client, db_session, password):
+    register_test_user(client)
+
+    before_count = len(db_session.scalars(select(RefreshToken)).all())
+    email = (
+        "smith@example.com" if password.startswith("Wrong") else "missing@example.com"
+    )
+    response = client.post(
+        "/api/v1/auth/login",
+        json={"email": email, "password": password},
+    )
+
+    assert response.status_code == 401
+    assert len(db_session.scalars(select(RefreshToken)).all()) == before_count == 0
+
+
+def test_failed_login_uses_same_error_for_unknown_email_and_bad_password(client):
+    register_test_user(client)
+
+    wrong_password = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "smith@example.com",
+            "password": "WrongPassword123!",
+        },
+    )
+    unknown_email = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "missing@example.com",
+            "password": "WrongPassword123!",
+        },
+    )
+
+    assert wrong_password.status_code == unknown_email.status_code == 401
+    assert wrong_password.json() == unknown_email.json()

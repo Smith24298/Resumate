@@ -1,3 +1,4 @@
+from http.cookies import SimpleCookie
 
 from sqlalchemy import select
 
@@ -31,10 +32,9 @@ def test_logout_revokes_token_family_and_clears_cookies(client, db_session):
     login_response = register_and_login(client)
     raw_token = login_response.cookies["refresh_token"]
 
-    response = client.post(
-        "/api/v1/auth/logout",
-        cookies={"refresh_token": raw_token},
-    )
+    client.cookies.clear()
+    client.cookies.set("refresh_token", raw_token)
+    response = client.post("/api/v1/auth/logout")
 
     assert response.status_code == 200
     assert response.json()["message"] == "Logged out successfully"
@@ -50,14 +50,31 @@ def test_logout_revokes_token_family_and_clears_cookies(client, db_session):
 
     cookie_headers = response.headers.get_list("set-cookie")
 
-    assert any(
-        header.startswith("refresh_token=") and "Max-Age=0" in header
-        for header in cookie_headers
-    )
-    assert any(
-        header.startswith("access_token=") and "Max-Age=0" in header
-        for header in cookie_headers
-    )
+    cookies = SimpleCookie()
+    for header in cookie_headers:
+        cookies.load(header)
+
+    for cookie_name in ("access_token", "refresh_token"):
+        cookie = cookies[cookie_name]
+        assert cookie["max-age"] == "0"
+        assert cookie["path"] == "/"
+        assert cookie["httponly"]
+        assert cookie["samesite"] == "lax"
+
+
+def test_logout_clears_cookies_with_environment_secure_flag(client, monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "APP_ENV", "production")
+    response = client.post("/api/v1/auth/logout")
+
+    cookies = SimpleCookie()
+    for header in response.headers.get_list("set-cookie"):
+        cookies.load(header)
+
+    assert response.status_code == 200
+    assert cookies["access_token"]["secure"]
+    assert cookies["refresh_token"]["secure"]
 
 
 def test_logout_without_cookie_succeeds(client):
