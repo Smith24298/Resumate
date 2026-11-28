@@ -19,14 +19,11 @@ dependencies = [
     "celery",
     "pymupdf",
     "python-docx",
+    "pwdlib[argon2]",
+    "PyJWT",
 ]
 [project.optional-dependencies]
-dev = [
-    "pytest",
-    "httpx",
-    "ruff",
-    "poethepoet",
-]
+dev = ["pytest", "httpx", "ruff", "poethepoet"]
 
 [tool.ruff]
 line-length = 88
@@ -59,8 +56,15 @@ format = "ruff format app"
 format-check = "ruff format --check app"
 
 # Database migrations
+# Database migrations
 migrate = "alembic upgrade head"
-migration-check = "alembic check"
+migrate-test = "alembic -x target=test upgrade head"
+migrate-prod = "alembic -x target=prod upgrade head"
 
-# Generate a migration
+# Migration checks
+migration-check = "alembic check"
+migration-check-test = "alembic -x target=test check"
+migration-check-prod = "alembic -x target=prod check"
+
+# Generate migrations against development database
 migration = "alembic revision --autogenerate"

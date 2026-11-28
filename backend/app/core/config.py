@@ -11,9 +11,11 @@ class Settings(BaseSettings):
     APP_NAME: str = "Resumate"
     APP_ENV: str = "development"
     DEBUG: bool = True
-    API_V1_PREFIX: str = "/api/v1"
+    API_PREFIX: str = "/api/v1"
     DATABASE_URL: str
     REDIS_URL: str
+    TEST_DATABASE_URL: str | None = None
+    PROD_DATABASE_URL: str | None = None
 
 
 settings = Settings()

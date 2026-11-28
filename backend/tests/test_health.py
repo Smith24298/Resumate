@@ -6,7 +6,7 @@ from app.core.config import settings
 client = TestClient(app)
 
 def test_health_edpoint():
-    response = client.get(f"{settings.API_V1_PREFIX}/health")
+    response = client.get(f"{settings.API_PREFIX}/health")
     assert response.status_code == 200
     assert response.json() == {
         "status": "healthy",
@@ -14,7 +14,7 @@ def test_health_edpoint():
     }
 
 def test_health_database_endpoint():
-    response = client.get(f"{settings.API_V1_PREFIX}/health/database")
+    response = client.get(f"{settings.API_PREFIX}/health/database")
     assert response.status_code == 200
     assert response.json() == {
         "status": "healthy",

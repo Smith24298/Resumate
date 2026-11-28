@@ -1,3 +1,4 @@
+
 from logging.config import fileConfig
 
 from alembic import context
@@ -6,6 +7,8 @@ from sqlalchemy import engine_from_config, pool
 from app.core.config import settings
 from app.database.base import Base
 import app.modules.users.models  # noqa: F401
+import app.modules.resumes.models  # noqa: F401
+import app.modules.auth.models  # noqa: F401
 
 
 config = context.config
@@ -13,15 +16,39 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Tell Alembic where our SQLAlchemy models are registered.
 target_metadata = Base.metadata
 
 
-def run_migrations_offline() -> None:
-    url = settings.DATABASE_URL
+def get_database_url() -> str:
+    """Select the database URL using Alembic's -x target argument."""
 
+    target = context.get_x_argument(as_dictionary=True).get("target", "dev")
+
+    database_urls = {
+        "dev": settings.DATABASE_URL,
+        "test": settings.TEST_DATABASE_URL,
+        "prod": settings.PROD_DATABASE_URL,
+    }
+
+    if target not in database_urls:
+        raise ValueError(
+            f"Unknown database target: {target}. "
+            "Choose dev, test, or prod."
+        )
+
+    database_url = database_urls[target]
+
+    if not database_url:
+        raise ValueError(
+            f"Database URL for '{target}' is not configured."
+        )
+
+    return database_url
+
+
+def run_migrations_offline() -> None:
     context.configure(
-        url=url,
+        url=get_database_url(),
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -34,7 +61,7 @@ def run_migrations_offline() -> None:
 
 def run_migrations_online() -> None:
     connectable = engine_from_config(
-        {"sqlalchemy.url": settings.DATABASE_URL},
+        {"sqlalchemy.url": get_database_url()},
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )
