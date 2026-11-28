@@ -31,9 +31,7 @@ def get_current_user(
             detail="Invalid or expired access token",
         ) from None
 
-    user = db.scalar(
-        select(User).where(User.id == user_id)
-    )
+    user = db.scalar(select(User).where(User.id == user_id))
 
     if user is None:
         raise HTTPException(
