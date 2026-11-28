@@ -71,3 +71,9 @@ class UserResponse(BaseModel):
     id: UUID
     email: str
     full_name: str
+
+
+class LoginResult(BaseModel):
+    user: UserResponse
+    access_token: str
+    refresh_token: str

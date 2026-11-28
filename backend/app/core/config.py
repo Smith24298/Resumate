@@ -16,6 +16,12 @@ class Settings(BaseSettings):
     REDIS_URL: str
     TEST_DATABASE_URL: str | None = None
     PROD_DATABASE_URL: str | None = None
+    JWT_SECRET_KEY: str
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
+    JWT_ISSUER: str = "resumate"
+    JWT_AUDIENCE: str = "resumate-api"
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
 
 
 settings = Settings()
