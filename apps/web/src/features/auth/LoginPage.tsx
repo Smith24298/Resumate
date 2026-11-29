@@ -1,15 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
-import { Alert } from '../../components/ui/Alert'
-import { Button } from '../../components/ui/Button'
-import { FormField } from '../../components/ui/FormField'
-import { Input } from '../../components/ui/Input'
 import { useAuth } from '../../context/authContext'
 import { ApiError } from '../../lib/api'
 import { apiFieldErrors } from '../../lib/formErrors'
 import type { LoginData } from '../../lib/auth'
 import { validateLogin, type FieldErrors } from '../../lib/validation'
+import { Alert, FormField, SubmitButton, TextField } from './AuthForm'
 import { AuthLayout } from './AuthLayout'
 import { PasswordInput } from './PasswordInput'
 
@@ -33,6 +30,17 @@ export function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors<LoginData>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+
+  function updateValue<K extends keyof LoginData>(field: K, value: LoginData[K]) {
+    setValues((current) => ({ ...current, [field]: value }))
+    setFieldErrors((current) => {
+      if (!current[field]) return current
+      const next = { ...current }
+      delete next[field]
+      return next
+    })
+    setFormError(null)
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -68,7 +76,7 @@ export function LoginPage() {
   return (
     <AuthLayout
       title="Sign in to Resumate"
-      description="Sign in to continue to your Resumate session."
+      description="Welcome back. Sign in to continue."
       footer={
         <>
           New here? <Link to="/register">Create an account</Link>
@@ -86,21 +94,15 @@ export function LoginPage() {
       </div>
 
       <form className="auth-layout__form" onSubmit={handleSubmit} noValidate>
-        <FormField
-          label="Email"
-          htmlFor="email"
-          error={fieldErrors.email}
-        >
-          <Input
+        <FormField label="Email" htmlFor="email" error={fieldErrors.email}>
+          <TextField
             id="email"
             name="email"
             type="email"
             autoComplete="email"
             placeholder="you@example.com"
             value={values.email}
-            onChange={(event) =>
-              setValues((current) => ({ ...current, email: event.target.value }))
-            }
+            onChange={(event) => updateValue('email', event.target.value)}
             invalid={Boolean(fieldErrors.email)}
             aria-describedby={fieldErrors.email ? 'email-error' : undefined}
             required
@@ -115,18 +117,18 @@ export function LoginPage() {
           <PasswordInput
             id="password"
             value={values.password}
-            onChange={(password) =>
-              setValues((current) => ({ ...current, password }))
-            }
+            onChange={(password) => updateValue('password', password)}
             invalid={Boolean(fieldErrors.password)}
             autoComplete="current-password"
             describedBy={fieldErrors.password ? 'password-error' : undefined}
           />
         </FormField>
 
-        <Button type="submit" size="lg" fullWidth loading={submitting}>
-          {submitting ? 'Signing in…' : 'Sign in'}
-        </Button>
+        <SubmitButton
+          loading={submitting}
+          idleLabel="Sign in"
+          busyLabel="Signing in…"
+        />
       </form>
     </AuthLayout>
   )

@@ -26,11 +26,11 @@ async function registerAndSignIn(page: Page): Promise<string> {
 test('landing page connects the public Phase 1 routes', async ({ page }) => {
   await page.goto('/')
   await expect(
-    page.getByRole('heading', { level: 1, name: /Build the resume this role/ }),
+    page.getByRole('heading', { level: 1, name: /Build a professional resume/ }),
   ).toBeVisible()
 
   const navigation = page.getByRole('navigation', { name: 'Primary' })
-  await expect(navigation.getByRole('link', { name: 'Log in' })).toHaveAttribute(
+  await expect(navigation.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
     'href',
     '/login',
   )
@@ -38,12 +38,12 @@ test('landing page connects the public Phase 1 routes', async ({ page }) => {
     navigation.getByRole('link', { name: 'Get started' }),
   ).toHaveAttribute('href', '/register')
 
-  await navigation.getByRole('link', { name: 'Log in' }).click()
+  await navigation.getByRole('link', { name: 'Sign in' }).click()
   await expect(page.getByRole('heading', { name: 'Sign in to Resumate' })).toBeVisible()
 
   await page.getByRole('link', { name: 'Back to home' }).click()
   await expect(
-    page.getByRole('heading', { level: 1, name: /Build the resume this role/ }),
+    page.getByRole('heading', { level: 1, name: /Build a professional resume/ }),
   ).toBeVisible()
 
   await page
@@ -59,6 +59,11 @@ test('registration and login display validation and backend errors', async ({
   page,
 }) => {
   await page.goto('/register')
+  await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute(
+    'aria-describedby',
+    'password-hint',
+  )
+
   await page.getByLabel('Full name').fill('A')
   await page.getByLabel('Email').fill('not-an-email')
   await page.getByLabel('Password', { exact: true }).fill('weak')
@@ -69,6 +74,11 @@ test('registration and login display validation and backend errors', async ({
   ).toBeVisible()
   await expect(page.getByText('Enter a valid email address.')).toBeVisible()
   await expect(page.getByText('Use between 8 and 128 characters.')).toBeVisible()
+
+  await page.getByLabel('Full name').fill('Taylor Reed')
+  await expect(
+    page.getByText('Enter a name between 2 and 100 characters.'),
+  ).toHaveCount(0)
 
   await page.goto('/login')
   await page.getByLabel('Email').fill('nobody@example.com')
@@ -94,6 +104,36 @@ test('registration, session restoration, and logout work with the backend', asyn
   await expect(page.getByRole('heading', { name: 'Sign in to Resumate' })).toBeVisible()
 })
 
+test('theme preference can be changed and persists', async ({ page }) => {
+  await page.goto('/')
+
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(page.locator('body')).toHaveCSS(
+    'background-color',
+    'rgb(12, 16, 22)',
+  )
+  await expect(page.locator('.rm-hero .rm-button--primary')).toHaveCSS(
+    'color',
+    'rgb(11, 16, 32)',
+  )
+
+  await page
+    .getByRole('navigation', { name: 'Primary' })
+    .getByRole('link', { name: 'Sign in' })
+    .click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(
+    page.getByRole('button', { name: 'Switch to light theme' }),
+  ).toBeVisible()
+
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+
+  await page.getByRole('button', { name: 'Switch to light theme' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+})
+
 test('out-of-scope product routes are unavailable', async ({ page }) => {
   for (const path of [
     '/dashboard',
@@ -110,11 +150,17 @@ test('out-of-scope product routes are unavailable', async ({ page }) => {
   }
 })
 
-test('Phase 1 pages fit mobile and tablet widths', async ({ page }) => {
-  for (const viewport of [
-    { width: 390, height: 844 },
+test('Phase 1 pages fit required viewport widths', async ({ page }) => {
+  const viewports = [
+    { width: 360, height: 640 },
+    { width: 375, height: 812 },
+    { width: 430, height: 932 },
     { width: 768, height: 1024 },
-  ]) {
+    { width: 1366, height: 768 },
+    { width: 1920, height: 1080 },
+  ]
+
+  for (const viewport of viewports) {
     await page.setViewportSize(viewport)
 
     for (const path of ['/', '/login', '/register']) {
@@ -123,7 +169,7 @@ test('Phase 1 pages fit mobile and tablet widths', async ({ page }) => {
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
       )
-      expect(overflow).toBeLessThanOrEqual(1)
+      expect(overflow, `${path} at ${viewport.width}px`).toBeLessThanOrEqual(1)
     }
   }
 })

@@ -2,9 +2,7 @@ import { ArrowLeft, LogOut } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
-import { Button } from '../../components/ui/Button'
-import { Card } from '../../components/ui/Card'
-import { Logo } from '../../components/ui/Logo'
+import { Brand } from '../../components/Brand'
 import { useAuth } from '../../context/authContext'
 import './auth.css'
 
@@ -32,11 +30,9 @@ export function SessionPage() {
   return (
     <main className="session-page">
       <div className="session-page__inner">
-        <Link className="session-page__brand" to="/" aria-label="Resumate home">
-          <Logo />
-        </Link>
+        <Brand className="session-page__brand" />
 
-        <Card className="session-page__card">
+        <div className="session-page__card auth-card">
           <span className="session-page__tag">Temporary placeholder</span>
           <div className="session-page__heading">
             <h1>You’re signed in</h1>
@@ -57,22 +53,26 @@ export function SessionPage() {
             </div>
           </dl>
 
-          <Button
+          <button
+            className="rm-button rm-button--secondary rm-button--full"
             type="button"
-            variant="secondary"
-            fullWidth
-            loading={submitting}
+            disabled={submitting}
+            aria-busy={submitting}
             onClick={() => void handleSignOut()}
           >
-            <LogOut size={16} aria-hidden="true" />
+            {submitting ? (
+              <span className="ui-spinner" aria-hidden="true" />
+            ) : (
+              <LogOut size={16} aria-hidden="true" />
+            )}
             {submitting ? 'Signing out…' : 'Sign out'}
-          </Button>
+          </button>
 
           <Link className="session-page__back" to="/">
             <ArrowLeft size={15} aria-hidden="true" />
             Back to home
           </Link>
-        </Card>
+        </div>
       </div>
     </main>
   )

@@ -1,7 +1,7 @@
 import { Eye, EyeOff } from 'lucide-react'
 import { useState } from 'react'
 
-import { Input } from '../../components/ui/Input'
+import { TextField } from './AuthForm'
 
 interface PasswordInputProps {
   id: string
@@ -24,7 +24,7 @@ export function PasswordInput({
 
   return (
     <div className="ui-input-wrap">
-      <Input
+      <TextField
         id={id}
         name={id}
         type={visible ? 'text' : 'password'}
