@@ -172,25 +172,3 @@ export async function apiRequest<T>(
     unwrap<T>(await send(endpoint, options)),
   )
 }
-
-export async function apiBlobRequest(endpoint: string): Promise<Blob> {
-  return withSessionRetry(endpoint, async () => {
-    let response: Response
-    try {
-      response = await fetch(`${API_BASE_URL}${endpoint}`, {
-        credentials: 'include',
-        headers: { Accept: 'application/pdf' },
-      })
-    } catch {
-      throw new ApiError(defaultMessage(0), 0)
-    }
-
-    if (!response.ok) {
-      const payload = await response.json().catch(() => null)
-      const { message, fieldErrors } = readErrors(response.status, payload)
-      throw new ApiError(message, response.status, fieldErrors)
-    }
-
-    return response.blob()
-  })
-}

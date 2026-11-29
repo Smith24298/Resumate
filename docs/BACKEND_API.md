@@ -4,6 +4,10 @@
 
 Base prefix observed: `/api/v1`
 
+## Current frontend scope
+
+Phase 1 consumes only the authentication routes and `/users/me` for session management. Resume, analysis, and PDF sections below document backend capabilities that are retained in the repository but are not implemented in the Phase 1 frontend and are not in scope for this phase. Backend source remains authoritative if documentation and routes differ.
+
 ## Authentication and profile routes observed
 
 | Method | Path | Purpose |

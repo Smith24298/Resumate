@@ -27,7 +27,7 @@ export function LoginPage() {
   const redirect =
     typeof state.from === 'string' && state.from.startsWith('/')
       ? state.from
-      : '/'
+      : '/session'
 
   const [values, setValues] = useState<LoginData>({ email: '', password: '' })
   const [fieldErrors, setFieldErrors] = useState<FieldErrors<LoginData>>({})
@@ -68,7 +68,7 @@ export function LoginPage() {
   return (
     <AuthLayout
       title="Sign in to Resumate"
-      description="Access your workspace and continue where you left off."
+      description="Sign in to continue to your Resumate session."
       footer={
         <>
           New here? <Link to="/register">Create an account</Link>

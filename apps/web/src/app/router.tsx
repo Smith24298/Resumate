@@ -1,38 +1,24 @@
 import { createBrowserRouter } from 'react-router-dom'
 
-import { AppShell } from '../components/layout/AppShell'
-import { AnalysisPage } from '../features/analysis/AnalysisPage'
 import { LoginPage } from '../features/auth/LoginPage'
+import { SessionPage } from '../features/auth/SessionPage'
 import { RegisterPage } from '../features/auth/RegisterPage'
-import { DashboardPage } from '../features/dashboard/DashboardPage'
-import { ProfilePage } from '../features/profile/ProfilePage'
-import { ResumeEditorPage } from '../features/resumes/ResumeEditorPage'
-import { ResumesPage } from '../features/resumes/ResumesPage'
+import { LandingPage } from '../features/landing/LandingPage'
 import { NotFoundPage } from './AppStates'
 import { ProtectedRoute, PublicOnlyRoute } from './RouteGuards'
 
 export const router = createBrowserRouter([
-  {
-    element: <ProtectedRoute />,
-    children: [
-      {
-        element: <AppShell />,
-        children: [
-          { index: true, element: <DashboardPage /> },
-          { path: '/resumes', element: <ResumesPage /> },
-          { path: '/resumes/:resumeId', element: <ResumeEditorPage /> },
-          { path: '/analysis', element: <AnalysisPage /> },
-          { path: '/profile', element: <ProfilePage /> },
-        ],
-      },
-    ],
-  },
+  { path: '/', element: <LandingPage /> },
   {
     element: <PublicOnlyRoute />,
     children: [
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <RegisterPage /> },
     ],
+  },
+  {
+    element: <ProtectedRoute />,
+    children: [{ path: '/session', element: <SessionPage /> }],
   },
   { path: '*', element: <NotFoundPage /> },
 ])

@@ -91,12 +91,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signOut = useCallback(async () => {
-    // Clear local state first: a failed logout request must never leave the
-    // user appearing signed in when the session is already unusable.
-    setUser(null)
-    setStatus('unauthenticated')
-    setError(null)
-    await logout()
+    // Wait for the backend to clear cookies before the UI leaves the protected
+    // route. A failed request must still clear local state so the user is not
+    // left appearing signed in with an unusable session.
+    try {
+      await logout()
+    } finally {
+      setUser(null)
+      setStatus('unauthenticated')
+      setError(null)
+    }
   }, [])
 
   const expireSession = useCallback(() => {

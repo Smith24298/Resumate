@@ -41,11 +41,9 @@ export function NotFoundPage() {
       <p className="app-state__message">
         The page you requested does not exist or is no longer available.
       </p>
-      <Link to="/">
-        <Button variant="secondary">
-          <ArrowLeft size={16} aria-hidden="true" />
-          Back to dashboard
-        </Button>
+      <Link className="ui-button ui-button--secondary" to="/">
+        <ArrowLeft size={16} aria-hidden="true" />
+        Back to home
       </Link>
     </div>
   )

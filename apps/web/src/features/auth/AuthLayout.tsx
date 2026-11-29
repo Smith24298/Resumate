@@ -1,14 +1,15 @@
-import { Check, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, Check, ShieldCheck } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 
 import { Card } from '../../components/ui/Card'
 import { Logo } from '../../components/ui/Logo'
 import './auth.css'
 
 const points = [
-  'Keep every version of your resume in one secure workspace.',
-  'Tailor documents to real job descriptions.',
-  'Track what changed before you send an application.',
+  'Create an account with your name, email, and a strong password.',
+  'Stay signed in with secure, HttpOnly cookies.',
+  'Restore your session without exposing tokens to browser JavaScript.',
 ]
 
 interface AuthLayoutProps {
@@ -30,11 +31,11 @@ export function AuthLayout({
         <Logo />
         <div className="auth-layout__pitch">
           <h2 className="auth-layout__title">
-            A clearer path from experience to interview.
+            A secure start to everything Resumate becomes.
           </h2>
           <p className="auth-layout__description">
-            Resumate keeps your resume work focused, organized, and ready for
-            the next application.
+            Phase 1 brings account access together with the existing
+            authentication service. Product workspace features come later.
           </p>
           <ul className="auth-layout__points">
             {points.map((point) => (
@@ -52,6 +53,10 @@ export function AuthLayout({
       </aside>
 
       <div className="auth-layout__panel">
+        <Link className="auth-layout__back" to="/">
+          <ArrowLeft size={15} aria-hidden="true" />
+          Back to home
+        </Link>
         <Card className="auth-layout__card">
           <div className="auth-layout__heading">
             <h1>{title}</h1>

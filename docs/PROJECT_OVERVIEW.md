@@ -15,31 +15,26 @@ The product must evaluate resumes against a supplied job description rather than
 - Distinguish implemented functionality from planned functionality.
 - Prefer a reliable modular monolith over premature microservices.
 
-## Current implementation baseline (re-verify before relying on it)
+## Current implementation status
 
-The repository has previously been inspected and showed:
+The current frontend scope is strictly Phase 1:
 
-- FastAPI backend with SQLAlchemy and PostgreSQL.
-- Redis configured for supporting background/cache workloads.
-- Authentication routes for registration, login, refresh-token, and logout.
-- A current-user profile route.
-- Health endpoints.
-- JWT access and refresh-cookie flow, Argon2id password hashing, refresh-token rotation, and same-origin checks on authentication mutations.
-- A SQLAlchemy Resume model.
-- No resume CRUD API routes in the inspected version.
-- React 19 + TypeScript + Vite frontend, initially based on the Vite starter and subsequently being rebuilt.
+- Public landing page at `/`.
+- Login at `/login`.
+- Registration at `/register`.
+- Authentication and session management using the existing FastAPI auth contract.
 
-This is a historical baseline, not a guarantee of the current branch. Inspect the repository before implementation and update this document when material functionality changes.
+A temporary authenticated-only placeholder at `/session` exists solely to complete post-login redirect, session-restoration, logout, and protected-route checks. It is not a dashboard or product workspace.
 
-## Initial product delivery sequence
+**Not yet in scope:**
 
-1. Frontend foundation and design system.
-2. Registration, login, session restoration, and logout integrated with the existing backend.
-3. Protected application shell and user dashboard.
-4. Resume API contract and CRUD implementation.
-5. Resume list, create/edit workflow, and preview.
-6. ATS analysis pipeline tied to a job description.
-7. PDF generation/export.
-8. Browser E2E, integration tests, and CI enforcement.
+- Dashboard.
+- Resume management.
+- Resume editor.
+- ATS analysis.
+- PDF export.
+- Profile management.
 
-Do not implement later-stage screens with fake persistence while earlier contracts remain incomplete.
+The backend still contains authentication plus existing resume, analysis, and related infrastructure. Those modules are retained, not redesigned, and are not exposed by the Phase 1 frontend. Backend source remains authoritative for the API contract.
+
+Do not describe planned product capabilities as implemented. Later phases will be defined separately.

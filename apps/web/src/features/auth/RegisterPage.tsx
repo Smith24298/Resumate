@@ -71,7 +71,7 @@ export function RegisterPage() {
   return (
     <AuthLayout
       title="Create your account"
-      description="Start a secure workspace for your resume applications."
+      description="Create your account with the existing Resumate authentication service."
       footer={
         <>
           Already have an account? <Link to="/login">Sign in</Link>

@@ -1,5 +1,9 @@
 # Resumate — Frontend and Design Guidelines
 
+## Current scope
+
+The frontend currently implements only the public landing page, login, registration, and authentication/session management. Dashboard, resume management, resume editor, ATS analysis, PDF export, and profile management are not yet in scope. Do not add navigation, routes, or UI that imply those features are available.
+
 ## Visual direction
 
 Create a premium, focused productivity application. It should feel intentional and trustworthy rather than like a generic AI dashboard.
@@ -57,4 +61,4 @@ Do not use fake data in production-facing screens unless it is clearly identifie
 
 ## Responsive behavior
 
-Test at narrow mobile width, tablet width, and desktop width. Navigation, dialogs, forms, and resume editing must remain usable without horizontal overflow.
+Test at narrow mobile width, tablet width, and desktop width. Landing navigation, authentication forms, and the temporary session page must remain usable without horizontal overflow.

@@ -44,23 +44,22 @@ A mocked API test does not prove backend integration.
 
 ## Browser E2E
 
-Playwright is configured in `apps/web`; run it with `npm run test:e2e` from that directory. It starts the real FastAPI backend against `TEST_DATABASE_URL` and the Vite dev server, then drives Chromium through the proxy. E2E tests should exercise user-visible workflows.
+Playwright is configured in `apps/web`; run it with `npm run test:e2e` from that directory. It starts the real FastAPI backend against `TEST_DATABASE_URL` and the Vite dev server, then drives Chromium through the proxy. Never point this suite at the development or production database.
 
-Initial authentication journey:
+Phase 1 E2E coverage:
 
-1. Open the application.
-2. Register a unique test user.
-3. Log in.
-4. Confirm authenticated content appears.
-5. Reload the page and confirm session restoration.
-6. Navigate to a protected route.
-7. Log out.
-8. Confirm protected content is no longer accessible.
-9. Attempt invalid login and verify useful feedback.
+1. Landing page loads and its navigation reaches login and registration.
+2. Login and registration pages load and link back to the landing page.
+3. Client-side validation displays field errors.
+4. Invalid credentials and backend auth errors are displayed.
+5. A unique test user can register and then sign in.
+6. The temporary `/session` placeholder appears after sign-in.
+7. Reloading restores the session.
+8. Sign-out returns the user to login and leaves `/session` protected.
+9. Removed product routes render the not-found page.
+10. Landing, login, and registration have no horizontal overflow at mobile and tablet widths.
 
-Also test duplicate registration and invalid form input where appropriate.
-
-Current E2E suite also covers resume creation/editing, job-description analysis, PDF download, deletion, dark-mode persistence, and protected-route redirects.
+Resume creation, analysis, PDF export, profile management, and dark-mode persistence are not Phase 1 E2E concerns.
 
 ## Test environment
 
