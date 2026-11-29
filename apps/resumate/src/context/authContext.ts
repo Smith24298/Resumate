@@ -21,6 +21,7 @@ export type AuthContextValue = {
   login: (payload: LoginPayload) => Promise<AuthUser>
   logout: () => Promise<ApiError | null>
   refreshSession: () => Promise<boolean>
+  restoreSession: () => Promise<boolean>
   showNotice: (notice: AuthNotice) => void
   clearNotice: () => void
 }

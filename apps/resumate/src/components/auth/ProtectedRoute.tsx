@@ -1,19 +1,33 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { useAuth } from '../../hooks/useAuth'
 import { ROUTES } from '../../lib/routes'
 import { Icon } from '../Icon'
 
 export function ProtectedRoute({ children }: { children: ReactNode }) {
-  const { status, notice, showNotice } = useAuth()
+  const { status, notice, showNotice, restoreSession } = useAuth()
+  const noticeRef = useRef(notice)
 
   useEffect(() => {
-    if (status !== 'unauthenticated') return
+    noticeRef.current = notice
+  }, [notice])
 
-    if (!notice) {
-      showNotice({ message: 'Sign in to view your session.', tone: 'info' })
+  useEffect(() => {
+    if (status === 'authenticated' || status === 'loading') return
+
+    let cancelled = false
+    void restoreSession().then((restored) => {
+      if (cancelled || restored) return
+
+      if (!noticeRef.current) {
+        showNotice({ message: 'Sign in to view your session.', tone: 'info' })
+      }
+      window.location.hash = ROUTES.login
+    })
+
+    return () => {
+      cancelled = true
     }
-    window.location.hash = ROUTES.login
-  }, [status, notice, showNotice])
+  }, [status, restoreSession, showNotice])
 
   if (status === 'loading') {
     return <SessionLoading label="Restoring your session..." />

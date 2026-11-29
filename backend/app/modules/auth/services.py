@@ -15,6 +15,7 @@ from app.modules.auth.schemas import (
     LoginRequest,
     LoginResult,
     RegisterRequest,
+    RegisterResponse,
     UserResponse,
 )
 from app.modules.auth.security import hash_password, verify_password
@@ -26,7 +27,7 @@ class RefreshTokenReuseError(Exception):
     """Raised when a previously revoked refresh token is reused."""
 
 
-def register_user(db: Session, user_data: RegisterRequest) -> User:
+def register_user(db: Session, user_data: RegisterRequest) -> RegisterResponse:
     """
     Registers a new user in the database.
 
@@ -51,12 +52,19 @@ def register_user(db: Session, user_data: RegisterRequest) -> User:
     )
     db.add(user)
     try:
+        db.flush()
+        access_token = create_access_token(user.id)
+        refresh_token = store_refresh_token(db, user_id=user.id)
         db.commit()
         db.refresh(user)
     except IntegrityError:
         db.rollback()
         raise ValueError("Email is already registered.")
-    return user
+    return RegisterResponse(
+        user=UserResponse.model_validate(user),
+        access_token=access_token,
+        refresh_token=refresh_token,
+    )
 
 
 def store_refresh_token(

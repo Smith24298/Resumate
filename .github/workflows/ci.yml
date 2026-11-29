@@ -102,7 +102,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: apps/web/package-lock.json
+          cache-dependency-path: apps/resumate/package-lock.json
 
       - name: Install frontend dependencies
         run: npm ci
@@ -170,10 +170,10 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: apps/web/package-lock.json
+          cache-dependency-path: apps/resumate/package-lock.json
 
       - name: Install frontend dependencies
-        working-directory: apps/web
+        working-directory: apps/resumate
         run: npm ci
 
       - name: Create test database
@@ -185,11 +185,11 @@ jobs:
         run: poe migrate-test
 
       - name: Install Playwright Chromium
-        working-directory: apps/web
+        working-directory: apps/resumate
         run: npx playwright install --with-deps chromium
 
       - name: Run browser E2E tests
-        working-directory: apps/web
+        working-directory: apps/resumate
         run: npm run test:e2e
 
       - name: Upload E2E failure artifacts
@@ -197,5 +197,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: playwright-test-results
-          path: apps/web/test-results/
+          path: apps/resumate/test-results/
           retention-days: 7

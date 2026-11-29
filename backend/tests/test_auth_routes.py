@@ -1,8 +1,10 @@
+from http.cookies import SimpleCookie
 from uuid import uuid4
 
 import pytest
 from sqlalchemy import select
 
+from app.core.config import settings
 from app.modules.auth.security import verify_password
 from app.modules.users.models import User
 
@@ -34,6 +36,29 @@ def test_register_success(client):
     assert data["email"] == payload["email"]
     assert data["full_name"] == payload["full_name"]
     assert "id" in data
+
+
+def test_register_sets_auth_cookies_and_authenticates(client):
+    response = client.post(REGISTER_URL, json=valid_payload())
+
+    assert response.status_code == 201
+    assert "access_token" in response.cookies
+    assert "refresh_token" in response.cookies
+
+    cookies = SimpleCookie()
+    for header in response.headers.get_list("set-cookie"):
+        cookies.load(header)
+
+    for name in ("access_token", "refresh_token"):
+        assert cookies[name]["httponly"]
+        assert cookies[name]["samesite"] == "lax"
+        assert bool(cookies[name]["secure"]) == (settings.APP_ENV == "production")
+        assert cookies[name]["path"] == "/"
+
+    profile = client.get("/api/v1/users/me")
+
+    assert profile.status_code == 200
+    assert profile.json()["email"] == response.json()["email"]
 
 
 def test_register_returns_valid_uuid(client):

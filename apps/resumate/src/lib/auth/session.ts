@@ -4,7 +4,7 @@ import type { AuthUser } from './types'
 
 let inFlightRefresh: Promise<AuthUser> | null = null
 
-/** Share one refresh request across every caller that sees an expired access token. */
+/** Share one refresh request across every caller that sees an unusable access cookie. */
 export function refreshSessionOnce(): Promise<AuthUser> {
   if (!inFlightRefresh) {
     inFlightRefresh = authApi.refresh().finally(() => {
@@ -16,15 +16,14 @@ export function refreshSessionOnce(): Promise<AuthUser> {
 }
 
 /**
- * Read the current user, rotating the refresh token at most once when the
- * access-token cookie has expired. Network and server failures are not treated
- * as expired sessions.
+ * Read the current user. When the access cookie is rejected, use the existing
+ * refresh cookie once and retry. If both calls fail, the error is propagated.
  */
 export async function getCurrentUserWithRefresh(): Promise<AuthUser> {
   try {
     return await authApi.getCurrentUser()
   } catch (error) {
-    if (!shouldRefreshAfterUnauthorized(error)) throw error
+    if (!isUnauthorized(error)) throw error
 
     await refreshSessionOnce()
     return authApi.getCurrentUser()
@@ -33,16 +32,4 @@ export async function getCurrentUserWithRefresh(): Promise<AuthUser> {
 
 export function isUnauthorized(error: unknown): boolean {
   return error instanceof ApiError && error.status === 401
-}
-
-export function isAnonymousUnauthorized(error: unknown): boolean {
-  return (
-    error instanceof ApiError &&
-    error.status === 401 &&
-    error.message === 'Authentication required'
-  )
-}
-
-function shouldRefreshAfterUnauthorized(error: unknown): boolean {
-  return isUnauthorized(error) && !isAnonymousUnauthorized(error)
 }

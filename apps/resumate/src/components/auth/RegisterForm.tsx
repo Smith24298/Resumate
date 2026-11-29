@@ -57,13 +57,14 @@ export function RegisterForm() {
         email,
         password,
       })
+
       setPassword('')
       setConfirmPassword('')
       showNotice({
-        message: 'Account created. Sign in with your new credentials.',
+        message: 'Account created and signed in.',
         tone: 'success',
       })
-      window.location.hash = ROUTES.login
+      window.location.hash = ROUTES.session
     } catch (error) {
       const apiError = error instanceof ApiError ? error : null
       setFormError(apiError?.message ?? 'Unable to create your account. Please try again.')

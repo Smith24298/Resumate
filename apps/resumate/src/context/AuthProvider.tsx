@@ -31,36 +31,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
   const [user, setUser] = useState<AuthContextValue['user']>(null)
   const [notice, setNotice] = useState<AuthNotice | null>(null)
-  const restoreStarted = useRef(false)
+  const restorePromise = useRef<Promise<boolean> | null>(null)
 
   const showNotice = useCallback((next: AuthNotice) => setNotice(next), [])
   const clearNotice = useCallback(() => setNotice(null), [])
 
+  const restoreSession = useCallback((): Promise<boolean> => {
+    if (!restorePromise.current) {
+      const hintWasPresent = hasSessionHint()
+      setStatus((current) => (current === 'loading' ? current : 'loading'))
+
+      restorePromise.current = (async () => {
+        try {
+          const currentUser = await getCurrentUserWithRefresh()
+          setSessionHint()
+          setUser(currentUser)
+          setStatus('authenticated')
+          return true
+        } catch (error) {
+          clearSessionHint()
+          setUser(null)
+          setStatus('unauthenticated')
+          if (hintWasPresent && isUnauthorized(error)) {
+            showNotice(SESSION_EXPIRED_NOTICE)
+          }
+          return false
+        }
+      })()
+    }
+
+    return restorePromise.current
+  }, [showNotice])
+
   useEffect(() => {
     if (!hasSessionHint()) return
-
-    // React StrictMode runs effects twice in development; restore only once.
-    if (restoreStarted.current) return
-    restoreStarted.current = true
-
-    getCurrentUserWithRefresh()
-      .then((currentUser) => {
-        setSessionHint()
-        setUser(currentUser)
-        setStatus('authenticated')
-      })
-      .catch((error: unknown) => {
-        clearSessionHint()
-        setUser(null)
-        setStatus('unauthenticated')
-        if (isUnauthorized(error)) showNotice(SESSION_EXPIRED_NOTICE)
-      })
-  }, [showNotice])
+    void restoreSession()
+  }, [restoreSession])
 
   const register = useCallback(
     async (payload: Parameters<AuthContextValue['register']>[0]) => {
       clearNotice()
-      return authApi.register(payload)
+      const currentUser = await authApi.register(payload)
+      restorePromise.current = null
+      setSessionHint()
+      setUser(currentUser)
+      setStatus('authenticated')
+      return currentUser
     },
     [clearNotice],
   )
@@ -69,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (payload: Parameters<AuthContextValue['login']>[0]) => {
       clearNotice()
       const currentUser = await authApi.login(payload)
+      restorePromise.current = null
       setSessionHint()
       setUser(currentUser)
       setStatus('authenticated')
@@ -89,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           : new ApiError('Unable to complete logout.', 0, error)
     }
 
+    restorePromise.current = Promise.resolve(false)
     clearSessionHint()
     setUser(null)
     setStatus('unauthenticated')
@@ -107,12 +125,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshSession = useCallback(async (): Promise<boolean> => {
     try {
       const refreshedUser = await refreshSessionOnce()
+      restorePromise.current = null
       setSessionHint()
       setUser(refreshedUser)
       setStatus('authenticated')
       clearNotice()
       return true
     } catch {
+      restorePromise.current = Promise.resolve(false)
       clearSessionHint()
       setUser(null)
       setStatus('unauthenticated')
@@ -130,6 +150,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       logout,
       refreshSession,
+      restoreSession,
       showNotice,
       clearNotice,
     }),
@@ -141,6 +162,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       logout,
       refreshSession,
+      restoreSession,
       showNotice,
       clearNotice,
     ],
