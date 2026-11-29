@@ -188,7 +188,9 @@ def test_failed_login_does_not_create_refresh_token(client, db_session, password
     )
 
     assert response.status_code == 401
-    assert len(db_session.scalars(select(RefreshToken)).all()) == before_count == 0
+    # Other test suites may have left refresh-token rows in the shared test
+    # database; a failed login must not add another one.
+    assert len(db_session.scalars(select(RefreshToken)).all()) == before_count
 
 
 def test_failed_login_uses_same_error_for_unknown_email_and_bad_password(client):
