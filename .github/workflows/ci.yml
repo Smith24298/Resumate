@@ -91,7 +91,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: apps/web
+        working-directory: apps/resumate
 
     steps:
       - name: Checkout repository
