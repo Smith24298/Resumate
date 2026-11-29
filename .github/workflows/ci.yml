@@ -91,7 +91,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: apps/web
+        working-directory: apps/resumate
 
     steps:
       - name: Checkout repository
@@ -102,7 +102,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: apps/web/package-lock.json
+          cache-dependency-path: apps/resumate/package-lock.json
 
       - name: Install frontend dependencies
         run: npm ci

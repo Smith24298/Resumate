@@ -4,7 +4,11 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.database.dependencies import get_db
 from app.modules.auth.dependencies import require_same_origin
-from app.modules.auth.schemas import LoginRequest, RegisterRequest, UserResponse
+from app.modules.auth.schemas import (
+    LoginRequest,
+    RegisterRequest,
+    UserResponse,
+)
 from app.modules.auth.services import (
     RefreshTokenReuseError,
     create_access_token,
@@ -26,28 +30,39 @@ router = APIRouter()
 )
 def register_user_endpoint(
     payload: RegisterRequest,
+    response: Response,
     db: Session = Depends(get_db),
 ) -> UserResponse:
-    """
-    Endpoint to register a new user.
-
-    Args:
-        payload (RegisterRequest): The user registration data.
-        db (Session): The SQLAlchemy database session.
-
-    Returns:
-        UserResponse: The newly created user object.
-
-    Raises:
-        HTTPException: If the email is already registered.
-    """
     try:
-        user = register_user(db, payload)
+        result = register_user(db, payload)
+
     except ValueError as e:
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="Email is already registered."
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Email is already registered.",
         ) from e
-    return UserResponse.model_validate(user)
+
+    response.set_cookie(
+        key="refresh_token",
+        value=result.refresh_token,
+        httponly=True,
+        secure=settings.APP_ENV == "production",
+        samesite="lax",
+        max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60,
+        path="/",
+    )
+
+    response.set_cookie(
+        key="access_token",
+        value=result.access_token,
+        httponly=True,
+        secure=settings.APP_ENV == "production",
+        samesite="lax",
+        max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        path="/",
+    )
+
+    return result.user
 
 
 @router.post(

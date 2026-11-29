@@ -77,3 +77,9 @@ class LoginResult(BaseModel):
     user: UserResponse
     access_token: str
     refresh_token: str
+
+
+class RegisterResponse(BaseModel):
+    user: UserResponse
+    access_token: str
+    refresh_token: str
