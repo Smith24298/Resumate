@@ -156,6 +156,12 @@
     scroll-behavior: smooth;
   }
 
+  body {
+    font-family: var(--font-body);
+    color: var(--color-main-text);
+    background-color: var(--color-warm-off-white);
+  }
+
   .material-symbols-outlined {
     font-family: "Material Symbols Outlined";
     font-weight: normal;
