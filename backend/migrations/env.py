@@ -7,7 +7,7 @@ from sqlalchemy import engine_from_config, pool
 from app.core.config import settings
 from app.database.base import Base
 import app.modules.users.models  # noqa: F401
-import app.modules.resumes.models  # noqa: F401
+# import app.modules.resumes.models  # noqa: F401
 import app.modules.auth.models  # noqa: F401
 
 

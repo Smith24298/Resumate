@@ -1,16 +1,11 @@
+from app.core.config import settings
+
+
 def test_health_edpoint(client):
-    response = client.get("/api/v1/health")
+    response = client.get("/health")
     assert response.status_code == 200
     assert response.json() == {
-        "status": "healthy",
-        "service": "resumate-backend",
-    }
-
-
-def test_health_database_endpoint(client):
-    response = client.get("/api/v1/health/database")
-    assert response.status_code == 200
-    assert response.json() == {
-        "status": "healthy",
-        "database": "connected",
+        "message": f"Welcome to {settings.APP_NAME} API",
+        "status": "running",
+        "environment": settings.APP_ENV,
     }

@@ -62,7 +62,7 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
           width: `${A4_WIDTH_PX}px`,
           minHeight: `${A4_HEIGHT_PX}px`,
         }}
-      >
+      > 
         {/* Pinned Draft Preview Badge */}
         {showDraftBadge && (
           <div

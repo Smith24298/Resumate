@@ -1,91 +1,76 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from sqlalchemy.orm import Session
 
-from app.database.dependencies import get_db
-from app.modules.auth.dependencies import get_current_user, require_same_origin
-from app.modules.resumes.models import Resume
-from app.modules.resumes.pdf import generate_resume_pdf
+from app.modules.auth.dependencies import require_same_origin
+from app.modules.resumes.dependencies import CurrentUser, DatabaseSession
 from app.modules.resumes.schemas import (
     ResumeCreate,
     ResumeResponse,
     ResumeUpdate,
 )
+from app.modules.resumes.security import ResumeAccessError
 from app.modules.resumes.services import (
-    ResumeNotFoundError,
     create_resume,
     delete_resume,
-    get_owned_resume,
-    list_resumes,
+    get_resume,
+    get_user_resumes,
     update_resume,
 )
-from app.modules.users.models import User
 
-router = APIRouter(prefix="/resumes")
+router = APIRouter()
 
 
-def _not_found() -> HTTPException:
-    return HTTPException(
+def _raise_resume_not_found(exc: ResumeAccessError) -> None:
+    raise HTTPException(
         status_code=status.HTTP_404_NOT_FOUND,
-        detail="Resume not found",
-    )
-
-
-@router.get("", response_model=list[ResumeResponse])
-def list_my_resumes(
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-) -> list[Resume]:
-    """Return the current user's resumes, most recently updated first."""
-
-    return list_resumes(db, current_user.id)
+        detail="Resume not found.",
+    ) from exc
 
 
 @router.post(
-    "",
+    "/",
     response_model=ResumeResponse,
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(require_same_origin)],
 )
-def create_my_resume(
+def create_resume_endpoint(
     payload: ResumeCreate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-) -> Resume:
-    return create_resume(db, current_user.id, payload)
+    db: DatabaseSession,
+    current_user: CurrentUser,
+) -> ResumeResponse:
+    resume = create_resume(db, current_user.id, payload)
+    return ResumeResponse.model_validate(resume)
 
 
-@router.get("/{resume_id}", response_model=ResumeResponse)
-def get_my_resume(
+@router.get(
+    "/",
+    response_model=list[ResumeResponse],
+)
+def get_user_resumes_endpoint(
+    db: DatabaseSession,
+    current_user: CurrentUser,
+) -> list[ResumeResponse]:
+    resumes = get_user_resumes(db, current_user.id)
+
+    return [ResumeResponse.model_validate(resume) for resume in resumes]
+
+
+@router.get(
+    "/{resume_id}",
+    response_model=ResumeResponse,
+)
+def get_resume_endpoint(
     resume_id: UUID,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-) -> Resume:
+    db: DatabaseSession,
+    current_user: CurrentUser,
+) -> ResumeResponse:
     try:
-        return get_owned_resume(db, current_user.id, resume_id)
-    except ResumeNotFoundError as exc:
-        raise _not_found() from exc
+        resume = get_resume(db, resume_id, current_user.id)
+    except ResumeAccessError as exc:
+        _raise_resume_not_found(exc)
 
-
-@router.get("/{resume_id}/pdf")
-def download_my_resume_pdf(
-    resume_id: UUID,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-) -> Response:
-    try:
-        resume = get_owned_resume(db, current_user.id, resume_id)
-    except ResumeNotFoundError as exc:
-        raise _not_found() from exc
-
-    return Response(
-        content=generate_resume_pdf(resume),
-        media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="resume-{resume_id}.pdf"'
-        },
-    )
+    return ResumeResponse.model_validate(resume)
 
 
 @router.patch(
@@ -93,30 +78,39 @@ def download_my_resume_pdf(
     response_model=ResumeResponse,
     dependencies=[Depends(require_same_origin)],
 )
-def update_my_resume(
+def update_resume_endpoint(
     resume_id: UUID,
     payload: ResumeUpdate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-) -> Resume:
+    db: DatabaseSession,
+    current_user: CurrentUser,
+) -> ResumeResponse:
     try:
-        return update_resume(db, current_user.id, resume_id, payload)
-    except ResumeNotFoundError as exc:
-        raise _not_found() from exc
+        resume = update_resume(
+            db,
+            resume_id,
+            current_user.id,
+            payload,
+        )
+    except ResumeAccessError as exc:
+        _raise_resume_not_found(exc)
+
+    return ResumeResponse.model_validate(resume)
 
 
 @router.delete(
     "/{resume_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
     dependencies=[Depends(require_same_origin)],
 )
-def delete_my_resume(
+def delete_resume_endpoint(
     resume_id: UUID,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: DatabaseSession,
+    current_user: CurrentUser,
 ) -> Response:
     try:
-        delete_resume(db, current_user.id, resume_id)
-    except ResumeNotFoundError as exc:
-        raise _not_found() from exc
+        delete_resume(db, resume_id, current_user.id)
+    except ResumeAccessError as exc:
+        _raise_resume_not_found(exc)
+
     return Response(status_code=status.HTTP_204_NO_CONTENT)
