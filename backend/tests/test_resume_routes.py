@@ -328,12 +328,12 @@ def test_delete_nonexistent_resume_returns_404(client):
 
 def test_user_cannot_access_another_users_resume(client):
     # Register User A.
-    user_a = register_user(client)
-
+    register_user(client)
     user_a_access_token = client.cookies.get("access_token")
 
     # Register User B.
     register_user(client)
+    user_b_access_token = client.cookies.get("access_token")
 
     # User B creates a resume.
     created = create_resume(client, "User B Resume")
@@ -341,13 +341,20 @@ def test_user_cannot_access_another_users_resume(client):
 
     resume_id = created.json()["id"]
 
-    # Restore User A's access token.
+    # User A tries to access User B's resume.
     client.cookies.set("access_token", user_a_access_token)
 
-    # User A must not access User B's resume.
     response = client.get(f"{RESUMES_URL}{resume_id}")
 
     assert response.status_code == 404
+
+    # User B accesses their own resume.
+    client.cookies.set("access_token", user_b_access_token)
+
+    response = client.get(f"{RESUMES_URL}{resume_id}")
+
+    assert response.status_code == 200
+    assert response.json()["id"] == resume_id
 
 
 def test_user_cannot_update_another_users_resume(client):
