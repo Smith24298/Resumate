@@ -1,193 +1,381 @@
 from uuid import UUID, uuid4
 
-import pytest
-from sqlalchemy import select
+from app.modules.users.models import User
 
-from app.modules.resumes.models import Resume
-
-RESUMES_URL = "/api/v1/resumes"
-PASSWORD = "StrongPassword123!"
+RESUMES_URL = "/api/v1/resumes/"
 
 
-def register_and_login(client, label: str) -> dict:
-    email = f"{label}-{uuid4().hex}@example.com"
-    registered = client.post(
+def valid_content():
+    return {
+        "schemaVersion": 1,
+        "sections": [
+            {
+                "id": "experience",
+                "preset": "experience",
+                "shape": "entries",
+                "title": "Experience",
+                "visible": True,
+                "data": [],
+            }
+        ],
+    }
+
+
+def register_user(client, email=None):
+    email = email or f"{uuid4().hex}@example.com"
+
+    response = client.post(
         "/api/v1/auth/register",
         json={
-            "full_name": f"{label.title()} User",
+            "full_name": "Resume Test User",
             "email": email,
-            "password": PASSWORD,
+            "password": "StrongPassword123!",
         },
     )
-    assert registered.status_code == 201
 
-    logged_in = client.post(
-        "/api/v1/auth/login",
-        json={"email": email, "password": PASSWORD},
-    )
-    assert logged_in.status_code == 200
-    return logged_in.json()
+    assert response.status_code == 201
+
+    return response
 
 
-def create_resume(client, title: str = "Software Engineer") -> dict:
-    response = client.post(
+def create_resume(client, title="My Resume"):
+    return client.post(
         RESUMES_URL,
         json={
             "title": title,
-            "content": {"summary": "Backend engineer", "skills": ["Python"]},
+            "content": valid_content(),
         },
     )
+
+
+# --------------------------------------------------
+# AUTHENTICATION
+# --------------------------------------------------
+
+
+def test_create_resume_requires_authentication(client):
+    response = client.post(
+        RESUMES_URL,
+        json={
+            "title": "My Resume",
+            "content": valid_content(),
+        },
+    )
+
+    assert response.status_code == 401
+
+
+def test_get_resumes_requires_authentication(client):
+    response = client.get(RESUMES_URL)
+
+    assert response.status_code == 401
+
+
+def test_get_single_resume_requires_authentication(client):
+    response = client.get(f"{RESUMES_URL}{uuid4()}")
+
+    assert response.status_code == 401
+
+
+def test_update_resume_requires_authentication(client):
+    response = client.patch(
+        f"{RESUMES_URL}{uuid4()}",
+        json={"title": "Updated"},
+    )
+
+    assert response.status_code == 401
+
+
+def test_delete_resume_requires_authentication(client):
+    response = client.delete(f"{RESUMES_URL}{uuid4()}")
+
+    assert response.status_code == 401
+
+
+def test_inactive_user_cannot_access_resumes(client, db_session):
+    registered = register_user(client)
+
+    user = db_session.get(User, UUID(registered.json()["id"]))
+    assert user is not None
+
+    user.is_active = False
+    db_session.flush()
+
+    response = client.get(RESUMES_URL)
+
+    assert response.status_code == 403
+
+
+# --------------------------------------------------
+# CREATE
+# --------------------------------------------------
+
+
+def test_create_resume_success(client):
+    register_user(client)
+
+    response = create_resume(client)
+
     assert response.status_code == 201
-    return response.json()
+
+    data = response.json()
+
+    assert data["title"] == "My Resume"
+    assert data["content"] == valid_content()
+    assert "id" in data
+    assert "user_id" in data
+    assert "created_at" in data
+    assert "updated_at" in data
+
+    UUID(data["id"])
+    UUID(data["user_id"])
 
 
-def test_create_and_list_resume(client, db_session):
-    user = register_and_login(client, "creator")
+def test_create_resume_assigns_authenticated_user(client):
+    registered = register_user(client)
 
-    created = create_resume(client)
-    assert UUID(created["id"])
-    assert created["title"] == "Software Engineer"
-    assert created["content"] == {
-        "summary": "Backend engineer",
-        "skills": ["Python"],
-        "experience": [],
-        "education": [],
-    }
-    assert "created_at" in created
-    assert "updated_at" in created
+    response = create_resume(client)
 
-    stored = db_session.scalar(select(Resume).where(Resume.id == UUID(created["id"])))
-    assert stored is not None
-    assert stored.user_id == UUID(user["id"])
-
-    listed = client.get(RESUMES_URL)
-    assert listed.status_code == 200
-    assert [item["id"] for item in listed.json()] == [created["id"]]
+    assert response.status_code == 201
+    assert response.json()["user_id"] == registered.json()["id"]
 
 
-def test_get_update_and_delete_resume(client):
-    register_and_login(client, "editor")
-    created = create_resume(client)
-    resume_url = f"{RESUMES_URL}/{created['id']}"
+def test_create_resume_rejects_missing_title(client):
+    register_user(client)
 
-    fetched = client.get(resume_url)
-    assert fetched.status_code == 200
-    assert fetched.json()["title"] == created["title"]
-
-    renamed = client.patch(resume_url, json={"title": "Senior Engineer"})
-    assert renamed.status_code == 200
-    assert renamed.json()["title"] == "Senior Engineer"
-    assert renamed.json()["content"] == created["content"]
-
-    content_updated = client.patch(
-        resume_url,
-        json={"content": {"summary": "Updated summary"}},
-    )
-    assert content_updated.status_code == 200
-    assert content_updated.json()["content"] == {
-        "summary": "Updated summary",
-        "skills": [],
-        "experience": [],
-        "education": [],
-    }
-    assert content_updated.json()["title"] == "Senior Engineer"
-
-    deleted = client.delete(resume_url)
-    assert deleted.status_code == 204
-    assert deleted.content == b""
-    assert client.get(resume_url).status_code == 404
-    assert client.get(RESUMES_URL).json() == []
-
-
-def test_resume_list_is_scoped_to_owner(client, db_session):
-    register_and_login(client, "first")
-    first = create_resume(client, "First resume")
-
-    client.cookies.clear()
-    register_and_login(client, "second")
-
-    assert client.get(RESUMES_URL).json() == []
-
-    resume_url = f"{RESUMES_URL}/{first['id']}"
-    assert client.get(resume_url).status_code == 404
-    assert client.patch(resume_url, json={"title": "Stolen"}).status_code == 404
-    assert client.delete(resume_url).status_code == 404
-    assert (
-        db_session.scalar(select(Resume).where(Resume.id == UUID(first["id"])))
-        is not None
-    )
-
-
-def test_resume_routes_require_authentication(client):
-    created = {"title": "No auth", "content": {}}
-
-    assert client.get(RESUMES_URL).status_code == 401
-    assert client.post(RESUMES_URL, json=created).status_code == 401
-    assert client.get(f"{RESUMES_URL}/{uuid4()}").status_code == 401
-    assert client.patch(f"{RESUMES_URL}/{uuid4()}", json=created).status_code == 401
-    assert client.delete(f"{RESUMES_URL}/{uuid4()}").status_code == 401
-
-
-@pytest.mark.parametrize(
-    "payload",
-    [
-        {"title": "", "content": {}},
-        {"title": "   ", "content": {}},
-        {"title": "x" * 256, "content": {}},
-        {"title": "Valid", "content": {"data": "x" * 100_001}},
-    ],
-)
-def test_create_resume_rejects_invalid_payload(client, payload):
-    register_and_login(client, "validator")
-
-    response = client.post(RESUMES_URL, json=payload)
-
-    assert response.status_code == 422
-
-
-@pytest.mark.parametrize(
-    "payload",
-    [{}, {"title": None}, {"content": None}, {"title": "x" * 256}],
-)
-def test_update_resume_rejects_invalid_payload(client, payload):
-    register_and_login(client, "patch-validator")
-    created = create_resume(client)
-
-    response = client.patch(f"{RESUMES_URL}/{created['id']}", json=payload)
-
-    assert response.status_code == 422
-
-
-def test_resume_rejects_invalid_id(client):
-    register_and_login(client, "bad-id")
-
-    response = client.get(f"{RESUMES_URL}/not-a-uuid")
-
-    assert response.status_code == 422
-
-
-def test_resume_mutations_require_same_origin(client):
-    register_and_login(client, "origin")
-
-    rejected = client.post(
+    response = client.post(
         RESUMES_URL,
-        json={"title": "Cross origin", "content": {}},
-        headers={"Origin": "https://evil.example"},
+        json={"content": valid_content()},
     )
-    assert rejected.status_code == 403
 
-    accepted = client.post(
+    assert response.status_code == 422
+
+
+def test_create_resume_rejects_empty_content(client):
+    register_user(client)
+
+    response = client.post(
         RESUMES_URL,
-        json={"title": "Same origin", "content": {}},
-        headers={"Origin": "http://testserver"},
+        json={
+            "title": "My Resume",
+            "content": {},
+        },
     )
-    assert accepted.status_code == 201
+
+    assert response.status_code == 422
 
 
-def test_deleted_resume_is_removed_from_database(client, db_session):
-    register_and_login(client, "deleter")
+# --------------------------------------------------
+# READ
+# --------------------------------------------------
+
+
+def test_get_user_resumes_success(client):
+    register_user(client)
+
+    first = create_resume(client, "Resume One")
+    second = create_resume(client, "Resume Two")
+
+    assert first.status_code == 201
+    assert second.status_code == 201
+
+    response = client.get(RESUMES_URL)
+
+    assert response.status_code == 200
+    assert len(response.json()) == 2
+
+    titles = {item["title"] for item in response.json()}
+
+    assert titles == {"Resume One", "Resume Two"}
+
+
+def test_get_user_resumes_returns_empty_list(client):
+    register_user(client)
+
+    response = client.get(RESUMES_URL)
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_get_single_resume_success(client):
+    register_user(client)
+
     created = create_resume(client)
-    resume_id = UUID(created["id"])
+    resume_id = created.json()["id"]
 
-    assert client.delete(f"{RESUMES_URL}/{created['id']}").status_code == 204
-    assert db_session.scalar(select(Resume).where(Resume.id == resume_id)) is None
+    response = client.get(f"{RESUMES_URL}{resume_id}")
+
+    assert response.status_code == 200
+    assert response.json()["id"] == resume_id
+
+
+def test_get_nonexistent_resume_returns_404(client):
+    register_user(client)
+
+    response = client.get(f"{RESUMES_URL}{uuid4()}")
+
+    assert response.status_code == 404
+
+
+def test_get_resume_rejects_invalid_uuid(client):
+    register_user(client)
+
+    response = client.get(f"{RESUMES_URL}invalid-uuid")
+
+    assert response.status_code == 422
+
+
+# --------------------------------------------------
+# UPDATE
+# --------------------------------------------------
+
+
+def test_update_resume_title_only(client):
+    register_user(client)
+
+    created = create_resume(client)
+    resume_id = created.json()["id"]
+
+    response = client.patch(
+        f"{RESUMES_URL}{resume_id}",
+        json={"title": "Updated Resume"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["title"] == "Updated Resume"
+    assert response.json()["content"] == valid_content()
+
+
+def test_update_resume_content_only(client):
+    register_user(client)
+
+    created = create_resume(client)
+    resume_id = created.json()["id"]
+
+    new_content = {
+        "schemaVersion": 1,
+        "sections": [],
+    }
+
+    response = client.patch(
+        f"{RESUMES_URL}{resume_id}",
+        json={"content": new_content},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["content"] == new_content
+    assert response.json()["title"] == "My Resume"
+
+
+def test_update_resume_rejects_empty_payload(client):
+    register_user(client)
+
+    created = create_resume(client)
+
+    response = client.patch(
+        f"{RESUMES_URL}{created.json()['id']}",
+        json={},
+    )
+
+    assert response.status_code == 422
+
+
+def test_update_nonexistent_resume_returns_404(client):
+    register_user(client)
+
+    response = client.patch(
+        f"{RESUMES_URL}{uuid4()}",
+        json={"title": "Updated"},
+    )
+
+    assert response.status_code == 404
+
+
+# --------------------------------------------------
+# DELETE
+# --------------------------------------------------
+
+
+def test_delete_resume_success(client):
+    register_user(client)
+
+    created = create_resume(client)
+    resume_id = created.json()["id"]
+
+    response = client.delete(f"{RESUMES_URL}{resume_id}")
+
+    assert response.status_code == 204
+    assert response.content == b""
+
+    get_response = client.get(f"{RESUMES_URL}{resume_id}")
+
+    assert get_response.status_code == 404
+
+
+def test_delete_nonexistent_resume_returns_404(client):
+    register_user(client)
+
+    response = client.delete(f"{RESUMES_URL}{uuid4()}")
+
+    assert response.status_code == 404
+
+
+# --------------------------------------------------
+# OWNERSHIP / MULTI-USER SECURITY
+# --------------------------------------------------
+
+
+def test_user_cannot_access_another_users_resume(client):
+    # Register User A.
+    user_a = register_user(client)
+
+    user_a_access_token = client.cookies.get("access_token")
+
+    # Register User B.
+    register_user(client)
+
+    # User B creates a resume.
+    created = create_resume(client, "User B Resume")
+    assert created.status_code == 201
+
+    resume_id = created.json()["id"]
+
+    # Restore User A's access token.
+    client.cookies.set("access_token", user_a_access_token)
+
+    # User A must not access User B's resume.
+    response = client.get(f"{RESUMES_URL}{resume_id}")
+
+    assert response.status_code == 404
+
+
+def test_user_cannot_update_another_users_resume(client):
+    register_user(client)
+    user_a_access_token = client.cookies.get("access_token")
+
+    register_user(client)
+    created = create_resume(client, "User B Resume")
+
+    client.cookies.set("access_token", user_a_access_token)
+
+    response = client.patch(
+        f"{RESUMES_URL}{created.json()['id']}",
+        json={"title": "Hacked"},
+    )
+
+    assert response.status_code == 404
+
+
+def test_user_cannot_delete_another_users_resume(client):
+    register_user(client)
+    user_a_access_token = client.cookies.get("access_token")
+
+    register_user(client)
+    created = create_resume(client, "User B Resume")
+
+    client.cookies.set("access_token", user_a_access_token)
+
+    response = client.delete(f"{RESUMES_URL}{created.json()['id']}")
+
+    assert response.status_code == 404

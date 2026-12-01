@@ -18,7 +18,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({
   className = '',
 }) => {
   const [mode, setMode] = useState<PreviewMode>(initialMode);
-  const [zoom, setZoom] = useState<number>(1);
+  const [zoom, setZoom] = useState<number>(0.80);
   const [copiedJson, setCopiedJson] = useState(false);
   const validatedDocument = useMemo(() => getValidatedDocument(document), [document]);
 
@@ -63,7 +63,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({
       {/* Main View Area */}
       <div className="flex-1 overflow-auto p-4 md:p-8 flex justify-center items-start">
         {mode === 'preview' ? (
-          <div className="py-2 flex justify-center w-full">
+          <div className="py-2 flex justify-center w-full max-w-2xl">
             <ResumePreview document={document} zoom={zoom} />
           </div>
         ) : (

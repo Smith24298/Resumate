@@ -13,7 +13,7 @@ app = FastAPI(
 app.include_router(api_router, prefix=settings.API_PREFIX)
 
 
-@app.get("/")
+@app.get("/health")
 async def root():
     return {
         "message": f"Welcome to {settings.APP_NAME} API",
