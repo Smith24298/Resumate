@@ -1,10 +1,12 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
-import { ROUTES } from '../../lib/routes'
+import { PATHS } from '../../lib/routes'
 import { Icon } from '../Icon'
 
 export function ProtectedRoute({ children }: { children: ReactNode }) {
   const { status, notice, showNotice, restoreSession } = useAuth()
+  const navigate = useNavigate()
   const noticeRef = useRef(notice)
 
   useEffect(() => {
@@ -19,15 +21,15 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
       if (cancelled || restored) return
 
       if (!noticeRef.current) {
-        showNotice({ message: 'Sign in to view your session.', tone: 'info' })
+        showNotice({ message: 'Sign in to view your resumes.', tone: 'info' })
       }
-      window.location.hash = ROUTES.login
+      navigate(PATHS.login, { replace: true })
     })
 
     return () => {
       cancelled = true
     }
-  }, [status, restoreSession, showNotice])
+  }, [status, restoreSession, showNotice, navigate])
 
   if (status === 'loading') {
     return <SessionLoading label="Restoring your session..." />

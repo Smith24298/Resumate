@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { ApiError } from '../../lib/apiClient'
 import { validateRegistration, type AuthFieldErrors } from '../../lib/auth/validation'
-import { ROUTES } from '../../lib/routes'
+import { PATHS } from '../../lib/routes'
 import { cn } from '../../lib/cn'
 import { Icon } from '../Icon'
 
@@ -14,6 +15,7 @@ const ERROR_TEXT_CLASS =
 
 export function RegisterForm() {
   const { register: registerAccount, status, showNotice, clearNotice } = useAuth()
+  const navigate = useNavigate()
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -24,8 +26,8 @@ export function RegisterForm() {
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
-    if (status === 'authenticated') window.location.hash = ROUTES.session
-  }, [status])
+    if (status === 'authenticated') navigate(PATHS.dashboard, { replace: true })
+  }, [status, navigate])
 
   const requirements = {
     length: password.length >= 8 && password.length <= 128,
@@ -64,7 +66,7 @@ export function RegisterForm() {
         message: 'Account created and signed in.',
         tone: 'success',
       })
-      window.location.hash = ROUTES.session
+      navigate(PATHS.dashboard, { replace: true })
     } catch (error) {
       const apiError = error instanceof ApiError ? error : null
       setFormError(apiError?.message ?? 'Unable to create your account. Please try again.')
@@ -278,12 +280,12 @@ export function RegisterForm() {
 
       <div className="pt-gutter-md border-t border-border-hairline flex items-center justify-between gap-gutter-sm">
         <span className="font-body text-body-sm text-secondary-text">Already have an account?</span>
-        <a
-          href={ROUTES.login}
+        <Link
+          to={PATHS.login}
           className="font-body text-body-sm font-semibold text-primary-teal hover:text-secondary-teal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal rounded-sm"
         >
           Sign in
-        </a>
+        </Link>
       </div>
     </>
   )

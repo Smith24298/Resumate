@@ -12,6 +12,9 @@ __pycache__/
 apps/web/node_modules/
 apps/web/test-results/
 apps/web/playwright-report/
+apps/resumate/node_modules/
+apps/resumate/test-results/
+apps/resumate/playwright-report/
 
 # Python packaging
 *.egg-info/

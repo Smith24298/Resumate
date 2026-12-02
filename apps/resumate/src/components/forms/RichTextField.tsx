@@ -11,6 +11,7 @@ export interface RichTextFieldProps {
   value?: RichTextNode;
   onChange?: (val: RichTextNode) => void;
   placeholder?: string;
+  ariaLabel?: string;
   className?: string;
 }
 
@@ -18,6 +19,7 @@ export const RichTextField: React.FC<RichTextFieldProps> = ({
   value,
   onChange,
   placeholder,
+  ariaLabel,
   className = '',
 }) => {
   const editor = useEditor({
@@ -44,6 +46,7 @@ export const RichTextField: React.FC<RichTextFieldProps> = ({
       attributes: {
         class: 'prose-sm min-h-[90px] p-3 focus:outline-none text-[#1B302B] text-sm leading-relaxed',
         'data-placeholder': placeholder || '',
+        'aria-label': ariaLabel || placeholder || 'Rich text editor',
       },
     },
     onUpdate: ({ editor: activeEditor }) => {

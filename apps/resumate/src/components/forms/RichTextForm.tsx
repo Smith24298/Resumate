@@ -23,6 +23,7 @@ export const RichTextForm: React.FC<RichTextFormProps> = ({ section, onChange })
       <RichTextField
         value={section.data.body}
         onChange={handleChange}
+        ariaLabel={`${section.title} content`}
         placeholder={`Write ${section.title.toLowerCase()} content here...`}
       />
     </div>

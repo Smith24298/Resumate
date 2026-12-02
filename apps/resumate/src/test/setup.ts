@@ -1,7 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach } from 'vitest'
-import { configureRepositoryDelay, setRepositoryFailureMode } from '../data/localStorageRepository'
 
 class ResizeObserverStub {
   observe() {}
@@ -35,6 +34,4 @@ if (!window.matchMedia) {
 afterEach(() => {
   cleanup()
   window.localStorage.clear()
-  configureRepositoryDelay({ min: 0, max: 0 })
-  setRepositoryFailureMode(false)
 })

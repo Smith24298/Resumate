@@ -1,15 +1,13 @@
-
 from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+import app.modules.auth.models  # noqa: F401
+import app.modules.resumes.models  # noqa: F401
+import app.modules.users.models  # noqa: F401
 from app.core.config import settings
 from app.database.base import Base
-import app.modules.users.models  # noqa: F401
-# import app.modules.resumes.models  # noqa: F401
-import app.modules.auth.models  # noqa: F401
-
 
 config = context.config
 
@@ -32,16 +30,13 @@ def get_database_url() -> str:
 
     if target not in database_urls:
         raise ValueError(
-            f"Unknown database target: {target}. "
-            "Choose dev, test, or prod."
+            f"Unknown database target: {target}. Choose dev, test, or prod."
         )
 
     database_url = database_urls[target]
 
     if not database_url:
-        raise ValueError(
-            f"Database URL for '{target}' is not configured."
-        )
+        raise ValueError(f"Database URL for '{target}' is not configured.")
 
     return database_url
 

@@ -9,6 +9,16 @@ export type MigrationResult =
   | { ok: true; document: ResumeDocument }
   | { ok: false; issues: MigrationIssue[]; message: string }
 
+export class DocumentMigrationError extends Error {
+  readonly issues: MigrationIssue[]
+
+  constructor(issues: MigrationIssue[]) {
+    super(`Invalid resume document: ${formatMigrationIssues(issues).join('; ')}`)
+    this.name = 'DocumentMigrationError'
+    this.issues = issues
+  }
+}
+
 export const CURRENT_SCHEMA_VERSION = 1
 
 type RawDocument = Record<string, unknown>

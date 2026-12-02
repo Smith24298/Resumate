@@ -25,9 +25,6 @@ export interface ResumeRepository {
   rename(id: string, title: string): Promise<ResumeSummary>
   duplicate(id: string): Promise<CreatedResume>
   remove(id: string): Promise<void>
-  restore(id: string): Promise<void>
-  /** Development-only switch used to exercise the editor's failure path. */
-  setSaveFailure?(enabled: boolean): void
 }
 
 export const DEFAULT_RESUME_TITLE = 'Untitled resume'

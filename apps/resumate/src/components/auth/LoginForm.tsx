@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { ApiError } from '../../lib/apiClient'
-import { ROUTES } from '../../lib/routes'
+import { PATHS } from '../../lib/routes'
 import { validateLogin, type AuthFieldErrors } from '../../lib/auth/validation'
 import { cn } from '../../lib/cn'
 import { Icon } from '../Icon'
@@ -11,6 +12,7 @@ const INPUT_CLASS =
 
 export function LoginForm() {
   const { login, status, clearNotice } = useAuth()
+  const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -19,8 +21,8 @@ export function LoginForm() {
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
-    if (status === 'authenticated') window.location.hash = ROUTES.session
-  }, [status])
+    if (status === 'authenticated') navigate(PATHS.dashboard, { replace: true })
+  }, [status, navigate])
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -40,7 +42,7 @@ export function LoginForm() {
 
     try {
       await login({ email, password })
-      window.location.hash = ROUTES.session
+      navigate(PATHS.dashboard, { replace: true })
     } catch (error) {
       const apiError = error instanceof ApiError ? error : null
       setFormError(apiError?.message ?? 'Unable to sign in. Please try again.')
@@ -174,12 +176,12 @@ export function LoginForm() {
 
       <div className="pt-gutter-md border-t border-border-hairline flex items-center justify-between gap-gutter-sm">
         <span className="font-body text-body-sm text-secondary-text">New to Resumate?</span>
-        <a
-          href={ROUTES.register}
+        <Link
+          to={PATHS.register}
           className="font-body text-body-sm font-semibold text-primary-teal hover:text-secondary-teal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal rounded-sm"
         >
           Create an account
-        </a>
+        </Link>
       </div>
     </>
   )

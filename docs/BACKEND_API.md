@@ -1,19 +1,18 @@
 # Resumate — Backend API Contract Notes
 
-**Important:** This document records the API surface observed during a previous repository inspection. Re-open the current route and schema files before implementing against it. Backend source code is authoritative.
+**Important:** Backend source code is authoritative. Re-open the current route and schema files before implementing against this document.
 
 Base prefix observed: `/api/v1`
 
-## Current frontend scope
+## Current frontend integration
 
-Phase 1 consumes only the authentication routes and `/users/me` for session management. Resume, analysis, and PDF sections below document backend capabilities that are retained in the repository but are not implemented in the Phase 1 frontend and are not in scope for this phase. Backend source remains authoritative if documentation and routes differ.
+The frontend consumes authentication, `/users/me`, and resume CRUD. Analysis and PDF export are not currently exposed by the backend router.
 
 ## Authentication and profile routes observed
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/api/v1/health` | Basic application health |
-| GET | `/api/v1/health/database` | Database connectivity health |
+| GET | `/health` | Basic application health |
 | POST | `/api/v1/auth/register` | Register a user |
 | POST | `/api/v1/auth/login` | Authenticate a user |
 | POST | `/api/v1/auth/refresh-token` | Rotate/refresh session tokens |
@@ -49,102 +48,34 @@ Resume CRUD is implemented in `app/modules/resumes/routes.py` and registered at 
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/api/v1/resumes` | List the current user's resumes, most recently updated first |
-| POST | `/api/v1/resumes` | Create a resume (201) |
+| GET | `/api/v1/resumes/` | List the current user's resumes, most recently updated first |
+| POST | `/api/v1/resumes/` | Create a resume (201) |
 | GET | `/api/v1/resumes/{resume_id}` | Retrieve one owned resume |
-| GET | `/api/v1/resumes/{resume_id}/pdf` | Download an owned resume as a PDF |
 | PATCH | `/api/v1/resumes/{resume_id}` | Update `title` and/or `content` |
 | DELETE | `/api/v1/resumes/{resume_id}` | Delete one owned resume (204) |
 
-`POST`, `PATCH`, `DELETE`, and job-analysis `POST` requests require a same-origin request, matching the auth mutation routes. Read-only `GET` requests do not. A resume that does not exist or belongs to another user returns 404 rather than 403.
+`POST`, `PATCH`, and `DELETE` requests require a same-origin request, matching the auth mutation routes. Read-only `GET` requests do not. A resume that does not exist or belongs to another user returns 404 rather than 403. An invalid UUID is rejected by FastAPI request validation with 422.
 
 Request shapes:
 
-- `POST`: `{ "title": string (1-255), "content": object (optional, default {}) }`
-- `PATCH`: `{ "title"?: string (1-255), "content"?: object }`; at least one field is required and explicit `null` values are rejected. `content` is limited to 100,000 serialized characters.
+- `POST`: `{ "title": string (1-255), "content": non-empty JSON object }`; both fields are required.
+- `PATCH`: `{ "title"?: string (1-255), "content"?: non-empty JSON object }`; at least one field is required and explicit `null` values are rejected.
 
-Response shape: `{ id, title, content, created_at, updated_at }`.
+The backend validates that `content` is a non-empty JSON-serializable object.
+It does not normalize resume content into a canonical schema or enforce a
+serialized-size limit. The frontend performs its own document migration and
+validation before persisting editor content. Unknown keys within `content` are
+accepted.
 
-### Canonical resume content
+Response shape: `{ id, user_id, title, content, created_at, updated_at }`.
 
-`content` is JSONB, but create and patch requests are normalized into a canonical shape by `app/modules/resumes/schemas.py`. Legacy strings and partial objects remain accepted:
+## Job analysis and PDF export
 
-```json
-{
-  "summary": "Backend engineer focused on Python services.",
-  "skills": ["Python", "Django"],
-  "experience": [
-    {
-      "company": "Example Co",
-      "role": "Engineer",
-      "start_date": "2024-01",
-      "end_date": "2026-01",
-      "description": "Built REST APIs with Python and Django."
-    }
-  ],
-  "education": [
-    {
-      "school": "Example University",
-      "degree": "BSc",
-      "field_of_study": "Computer Science",
-      "graduation_year": "2020"
-    }
-  ]
-}
-```
-
-Normalization rules:
-
-- Missing `summary` becomes `""`; a summary longer than 5,000 characters is rejected.
-- `skills` accepts a list of strings or a comma-separated string.
-- `experience` and `education` accept lists of objects; a single object is wrapped in a list.
-- Unknown keys are preserved so stored documents are not silently destroyed.
-
-The frontend also normalizes content when reading it, so older records render safely.
-
-## Job analysis API
-
-Implemented in `app/modules/analysis/routes.py` and registered at `/api/v1/analysis`.
-
-| Method | Path | Purpose |
-|---|---|---|
-| POST | `/api/v1/analysis/resumes/{resume_id}` | Compare an owned resume with a supplied job description |
-
-Request shape:
-
-```json
-{ "job_description": "At least 20 characters, at most 20,000 characters." }
-```
-
-Response shape (`AnalysisResponse`):
-
-```json
-{
-  "score": 70,
-  "keyword_coverage": 60,
-  "matched_keywords": ["python", "django"],
-  "missing_keywords": ["postgresql"],
-  "strengths": ["Completed sections: Summary, Skills."],
-  "suggestions": [
-    "Add evidence for 'postgresql' in your summary, skills, or experience if it applies to you."
-  ],
-  "summary": "Partial alignment. Add missing terms only where you can support them with real experience."
-}
-```
-
-The current implementation is deterministic and explainable; it is not an LLM-generated assessment and is not a hiring-probability prediction. It extracts up to 20 frequent non-stopword terms from the supplied job description, matches them against string values in the resume, and combines keyword coverage (70%) with completeness of the four canonical sections (30%). If the description contains no usable distinct terms, `score` is 0.
-
-A missing keyword means the resume does not currently provide evidence for that term. It does not mean the user lacks the skill. Suggestions deliberately instruct users not to add experience they cannot honestly support.
-
-Errors: `401` when unauthenticated, `404` when the resume is not owned, `403` for a cross-origin request, and `422` when `job_description` is missing, too short, or too long.
-
-## PDF export API
-
-`GET /api/v1/resumes/{resume_id}/pdf` generates a PDF from the stored canonical sections. It requires the access-token cookie and ownership, but does not require a same-origin header because it is a read-only request.
-
-Successful responses use `Content-Type: application/pdf` and `Content-Disposition: attachment; filename="resume-{resume_id}.pdf"`. The initial renderer is a simple deterministic text layout with one built-in font; template selection, rich typography, and non-Latin fonts are not implemented yet.
-
-Errors: `401` when unauthenticated and `404` when the resume is not owned or the ID is invalid.
+Neither job analysis nor PDF export is currently available over HTTP. The
+analysis router is not included by `app/api/router.py`, and
+`app/modules/resumes/routes.py` does not define a PDF route. Do not rely on
+their schemas or internal module code as a published API contract until routes
+are registered and covered by tests.
 
 ## Contract change process
 

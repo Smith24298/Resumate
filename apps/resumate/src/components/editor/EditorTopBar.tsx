@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Download, FileDown, LayoutTemplate, Redo2, Undo2 } from 'lucide-react'
-import { useRepository } from '../../data/repositoryContextCore'
 import { downloadJson, safeFileName } from '../../lib/download'
 import { PATHS } from '../../lib/routes'
 import { getValidatedDocument } from '../../model/validation'
@@ -17,12 +16,6 @@ export function EditorTopBar({ resumeId }: { resumeId: string }) {
   const undo = useDocumentStore((state) => state.undo)
   const redo = useDocumentStore((state) => state.redo)
   const setTemplate = useDocumentStore((state) => state.setTemplate)
-  const { setSimulateSaveFailure } = useRepository()
-  const [simulateFailure, setSimulateFailure] = useState(false)
-
-  useEffect(() => {
-    return () => setSimulateSaveFailure?.(false)
-  }, [setSimulateSaveFailure])
 
   const validated = useMemo(() => (doc ? getValidatedDocument(doc) : null), [doc])
   const templateId = (doc?.template.id ?? 'classic').toLowerCase()
@@ -101,21 +94,6 @@ export function EditorTopBar({ resumeId }: { resumeId: string }) {
         </button>
       </span>
 
-      {import.meta.env.DEV && setSimulateSaveFailure && (
-        <label className="flex items-center gap-1.5 text-xs text-secondary-text">
-          <input
-            type="checkbox"
-            checked={simulateFailure}
-            onChange={(event) => {
-              const enabled = event.target.checked
-              setSimulateFailure(enabled)
-              setSimulateSaveFailure(enabled)
-            }}
-            className="accent-primary-teal"
-          />
-          Simulate save failure
-        </label>
-      )}
     </header>
   )
 }

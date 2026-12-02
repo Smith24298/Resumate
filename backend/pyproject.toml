@@ -56,7 +56,6 @@ format = "ruff format app tests"
 format-check = "ruff format --check app tests"
 
 # Database migrations
-# Database migrations
 migrate = "alembic upgrade head"
 migrate-test = "alembic -x target=test upgrade head"
 migrate-prod = "alembic -x target=prod upgrade head"

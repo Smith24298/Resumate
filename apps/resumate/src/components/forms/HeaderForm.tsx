@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Plus, Trash2, ExternalLink } from 'lucide-react';
 import { isSafeHref, type Section, type HeaderData, type HeaderLink } from '../../model/schema';
 import { isValidEmail } from '../../model/validation';
@@ -11,6 +11,7 @@ export interface HeaderFormProps {
 export const HeaderForm: React.FC<HeaderFormProps> = ({ section, onChange }) => {
   const data = section.data;
   const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const idPrefix = useId().replaceAll(':', '');
 
   const handleBlur = (field: string) => setTouched((p) => ({ ...p, [field]: true }));
   const updateField = <K extends keyof HeaderData>(key: K, value: HeaderData[K]) =>
@@ -45,10 +46,11 @@ export const HeaderForm: React.FC<HeaderFormProps> = ({ section, onChange }) => 
     <div className="space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs font-medium text-[#1B302B] mb-1">
+          <label htmlFor={`${idPrefix}-full-name`} className="block text-xs font-medium text-[#1B302B] mb-1">
             Full Name <span className="text-red-500">*</span>
           </label>
           <input
+            id={`${idPrefix}-full-name`}
             type="text"
             value={data.fullName || ''}
             onChange={(e) => updateField('fullName', e.target.value)}
@@ -60,8 +62,9 @@ export const HeaderForm: React.FC<HeaderFormProps> = ({ section, onChange }) => 
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-[#1B302B] mb-1">Headline</label>
+          <label htmlFor={`${idPrefix}-headline`} className="block text-xs font-medium text-[#1B302B] mb-1">Headline</label>
           <input
+            id={`${idPrefix}-headline`}
             type="text"
             value={data.headline || ''}
             onChange={(e) => updateField('headline', e.target.value)}
@@ -71,10 +74,11 @@ export const HeaderForm: React.FC<HeaderFormProps> = ({ section, onChange }) => 
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-[#1B302B] mb-1">
+          <label htmlFor={`${idPrefix}-email`} className="block text-xs font-medium text-[#1B302B] mb-1">
             Email <span className="text-red-500">*</span>
           </label>
           <input
+            id={`${idPrefix}-email`}
             type="email"
             value={data.email || ''}
             onChange={(e) => updateField('email', e.target.value)}
@@ -90,8 +94,9 @@ export const HeaderForm: React.FC<HeaderFormProps> = ({ section, onChange }) => 
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-[#1B302B] mb-1">Phone</label>
+          <label htmlFor={`${idPrefix}-phone`} className="block text-xs font-medium text-[#1B302B] mb-1">Phone</label>
           <input
+            id={`${idPrefix}-phone`}
             type="tel"
             value={data.phone || ''}
             onChange={(e) => updateField('phone', e.target.value)}
@@ -101,8 +106,9 @@ export const HeaderForm: React.FC<HeaderFormProps> = ({ section, onChange }) => 
         </div>
 
         <div className="md:col-span-2">
-          <label className="block text-xs font-medium text-[#1B302B] mb-1">Location</label>
+          <label htmlFor={`${idPrefix}-location`} className="block text-xs font-medium text-[#1B302B] mb-1">Location</label>
           <input
+            id={`${idPrefix}-location`}
             type="text"
             value={data.location || ''}
             onChange={(e) => updateField('location', e.target.value)}
@@ -131,7 +137,7 @@ export const HeaderForm: React.FC<HeaderFormProps> = ({ section, onChange }) => 
           <p className="text-xs text-[#65716B] italic py-1">No links added yet.</p>
         ) : (
           <div className="space-y-2">
-            {data.links.map((link) => {
+            {data.links.map((link, index) => {
               const urlKey = `url_${link.id}`;
               const hasUrlError = touched[urlKey] && !isUrlValid(link.url);
               return (
@@ -141,6 +147,7 @@ export const HeaderForm: React.FC<HeaderFormProps> = ({ section, onChange }) => 
                     value={link.label}
                     onChange={(e) => updateLink(link.id, { label: e.target.value })}
                     placeholder="Label (e.g. GitHub)"
+                    aria-label={`Link label ${index + 1}`}
                     className="w-full sm:w-1/3 px-2.5 py-1.5 text-xs text-[#1B302B] bg-white border border-[#DCE2DB] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#176F62]"
                   />
                   <div className="w-full sm:flex-1">
@@ -150,6 +157,7 @@ export const HeaderForm: React.FC<HeaderFormProps> = ({ section, onChange }) => 
                       onChange={(e) => updateLink(link.id, { url: e.target.value })}
                       onBlur={() => handleBlur(urlKey)}
                       placeholder="https://..."
+                      aria-label={`Link URL ${index + 1}`}
                       className={`w-full px-2.5 py-1.5 text-xs text-[#1B302B] bg-white border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#176F62] ${
                         hasUrlError ? 'border-red-500' : 'border-[#DCE2DB]'
                       }`}
