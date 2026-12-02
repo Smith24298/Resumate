@@ -392,3 +392,74 @@ test('manages multiple resumes and saves a new section through the editor', asyn
   await expect(page.getByRole('status')).toContainText('Resume duplicated')
   await expect(page.getByRole('link', { name: 'Open Second Resume (copy)' })).toBeVisible()
 })
+
+test('syncs section JSON with the form and keeps the last valid document on errors', async ({
+  page,
+}) => {
+  await registerUser(page, 'JSON Sync Tester', uniqueEmail())
+  await page.getByRole('button', { name: /Start with sample/ }).click()
+  await expect(page).toHaveURL(/\/resume\/[^/]+$/)
+
+  await page
+    .getByRole('button', { name: 'JSON editing mode' })
+    .filter({ visible: true })
+    .click()
+  const jsonEditor = page
+    .getByLabel('Personal Info section JSON')
+    .filter({ visible: true })
+  await expect(jsonEditor).toBeVisible()
+
+  const draft = JSON.parse(await jsonEditor.inputValue()) as {
+    data: Record<string, unknown>
+    [key: string]: unknown
+  }
+  draft.data.fullName = 'JSON Sync Name'
+  draft.customSectionField = 'preserved through save'
+
+  const saveResponse = page.waitForResponse(
+    (response) =>
+      isResumePatch(response.url()) &&
+      response.request().method() === 'PATCH' &&
+      (response.request().postData() ?? '').includes('JSON Sync Name'),
+  )
+  await jsonEditor.fill(JSON.stringify(draft, null, 2))
+  expect((await saveResponse).status()).toBe(200)
+  await expect(page.getByText('Valid JSON · synced').filter({ visible: true })).toBeVisible()
+
+  await page
+    .getByRole('button', { name: 'Form editing mode' })
+    .filter({ visible: true })
+    .click()
+  await expect(page.getByLabel('Full Name').filter({ visible: true })).toHaveValue(
+    'JSON Sync Name',
+  )
+
+  await page
+    .getByRole('button', { name: 'JSON editing mode' })
+    .filter({ visible: true })
+    .click()
+  await jsonEditor.fill('{ "id": ')
+  await expect(page.getByText('Invalid JSON syntax').filter({ visible: true })).toBeVisible()
+
+  await page
+    .getByRole('button', { name: 'Form editing mode' })
+    .filter({ visible: true })
+    .click()
+  await expect(page.getByLabel('Full Name').filter({ visible: true })).toHaveValue(
+    'JSON Sync Name',
+  )
+
+  await page.reload()
+  await page
+    .getByRole('button', { name: 'JSON editing mode' })
+    .filter({ visible: true })
+    .click()
+  const reloaded = JSON.parse(
+    await page
+      .getByLabel('Personal Info section JSON')
+      .filter({ visible: true })
+      .inputValue(),
+  ) as { data: Record<string, unknown>; [key: string]: unknown }
+  expect(reloaded.data.fullName).toBe('JSON Sync Name')
+  expect(reloaded.customSectionField).toBe('preserved through save')
+})

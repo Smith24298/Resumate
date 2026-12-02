@@ -64,6 +64,12 @@ export const LatexView: React.FC<LatexViewProps> = ({ document, className = '' }
           <Code2 className="w-4 h-4 text-emerald-400" />
           <span className="font-semibold text-slate-200">resume.tex</span>
           <span className="text-[11px] text-slate-500">({lines.length} lines)</span>
+          <span
+            className="rounded border border-slate-700 bg-slate-800/80 px-1.5 py-0.5 text-[10px] font-sans font-medium uppercase tracking-wide text-slate-400"
+            title="Generated from the structured resume JSON. Editing is disabled."
+          >
+            Read-only
+          </span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -105,7 +111,10 @@ export const LatexView: React.FC<LatexViewProps> = ({ document, className = '' }
       </div>
 
       {/* Code Display with Line Numbers */}
-      <div className="relative flex-1 overflow-auto p-4 leading-5 selection:bg-emerald-800 selection:text-white">
+      <div
+        className="relative flex-1 overflow-auto p-4 leading-5 selection:bg-emerald-800 selection:text-white"
+        aria-readonly="true"
+      >
         <div className="flex min-w-max">
           {/* Line Numbers Column */}
           <div className="select-none pr-4 text-right text-slate-600 font-mono text-[11px]">

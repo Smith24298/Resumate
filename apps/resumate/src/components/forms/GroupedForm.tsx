@@ -65,7 +65,7 @@ const GroupCard: React.FC<GroupCardProps> = ({ group, onUpdate, onDelete }) => {
           {...attributes}
           {...listeners}
           aria-label="Drag to reorder group"
-          className="cursor-grab text-[#65716B] hover:text-[#176F62] p-1 rounded focus:outline-none"
+          className="cursor-grab text-[#65716B] hover:text-[#176F62] p-1 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#176F62]"
         >
           <GripVertical className="w-4 h-4" />
         </button>
@@ -81,7 +81,7 @@ const GroupCard: React.FC<GroupCardProps> = ({ group, onUpdate, onDelete }) => {
           type="button"
           onClick={onDelete}
           aria-label={`Delete ${group.label || 'group'}`}
-          className="p-1 text-[#65716B] hover:text-red-500 rounded focus:outline-none"
+          className="p-1 text-[#65716B] hover:text-red-500 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
         >
           <Trash2 className="w-4 h-4" />
         </button>
@@ -99,7 +99,7 @@ const GroupCard: React.FC<GroupCardProps> = ({ group, onUpdate, onDelete }) => {
                 type="button"
                 onClick={() => onUpdate({ values: (group.values || []).filter((_, i) => i !== idx) })}
                 aria-label={`Remove ${val}`}
-                className="hover:text-red-600 focus:outline-none"
+                className="rounded hover:text-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -114,7 +114,7 @@ const GroupCard: React.FC<GroupCardProps> = ({ group, onUpdate, onDelete }) => {
             onBlur={() => addValues(inputValue)}
             aria-label={`Values for ${group.label || 'group'}`}
             placeholder="Type and press Enter or comma..."
-            className="flex-1 min-w-[150px] px-2 py-1 text-xs text-[#1B302B] bg-transparent border-b border-[#DCE2DB] focus:outline-none focus:border-[#176F62]"
+            className="flex-1 min-w-[150px] px-2 py-1 text-xs text-[#1B302B] bg-transparent border-b border-[#DCE2DB] focus:outline-none focus:border-[#176F62] focus-visible:ring-2 focus-visible:ring-[#176F62]/40"
           />
         </div>
       </div>

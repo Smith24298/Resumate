@@ -3,6 +3,7 @@ import { activeRepository } from '../data/activeRepository';
 import { cloneDocument, createBlankDocument, createSampleDocument } from '../data/seed';
 import {
   DocumentSchema,
+  SectionSchema,
   type BulletItem,
   type EntryItem,
   type GroupItem,
@@ -44,6 +45,14 @@ export interface DocumentState {
   reorderSections: (activeId: string, overId: string) => void;
   toggleVisibility: (id: string) => void;
   updateSection: (id: string, updater: (section: Section) => Section) => void;
+  /**
+   * Replaces a whole section from the JSON editor. Returns an error instead of
+   * mutating when the section is invalid or its id collides with another one.
+   */
+  replaceSection: (
+    id: string,
+    section: Section,
+  ) => { ok: true } | { ok: false; error: string };
   addItem: (sectionId: string, item: SectionItem) => void;
   removeItem: (sectionId: string, itemId: string) => void;
   reorderItems: (sectionId: string, activeId: string, overId: string) => void;
@@ -407,6 +416,33 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
 
     updateSection: (id, updater) =>
       mutate((document) => mapSection(document, id, updater)),
+
+    replaceSection: (id, section) => {
+      const state = get();
+      if (!state.doc) return { ok: false, error: 'No resume is loaded.' };
+      if (!state.doc.sections.some((candidate) => candidate.id === id)) {
+        return { ok: false, error: 'This section no longer exists.' };
+      }
+
+      const parsed = SectionSchema.safeParse(section);
+      if (!parsed.success) {
+        return { ok: false, error: 'The section does not match the resume schema.' };
+      }
+
+      const nextSection = parsed.data;
+      const duplicateId = state.doc.sections.some(
+        (candidate) => candidate.id === nextSection.id && candidate.id !== id,
+      );
+      if (duplicateId) {
+        return { ok: false, error: `Section id "${nextSection.id}" is already in use.` };
+      }
+
+      mutate(
+        (document) => mapSection(document, id, () => nextSection),
+        state.selectedSectionId === id ? nextSection.id : undefined,
+      );
+      return { ok: true };
+    },
 
     addItem: (sectionId, item) => {
       const section = get().doc?.sections.find((candidate) => candidate.id === sectionId);

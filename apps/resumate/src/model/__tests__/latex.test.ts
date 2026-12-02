@@ -332,6 +332,19 @@ describe('generateLatex', () => {
     expect(latex).toContain('\\end{document}');
   });
 
+  it('reflects the selected template in the generated preamble', () => {
+    const modern: ResumeDocument = {
+      ...sampleResumeDocument,
+      template: { ...sampleResumeDocument.template, id: 'modern' },
+    }
+    const latex = generateLatex(modern)
+
+    expect(latex).toContain('% Template: modern')
+    expect(latex).toContain('\\renewcommand{\\familydefault}{\\sfdefault}')
+    expect(latex).toContain('\\begin{flushleft}')
+    expect(latex).not.toContain('\\begin{center}{\\Huge\\bfseries')
+  })
+
   it('omits sections marked as visible: false', () => {
     const modifiedDoc: ResumeDocument = {
       ...sampleResumeDocument,

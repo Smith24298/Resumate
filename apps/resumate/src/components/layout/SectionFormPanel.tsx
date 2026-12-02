@@ -1,12 +1,12 @@
 import { useState, useMemo } from 'react';
-import { FileText, Code2, Copy, Check, Sparkles } from 'lucide-react';
+import { FileText, Braces, Check, Sparkles } from 'lucide-react';
 import { useDocumentStore } from '../../store/documentStore';
 import { HeaderForm } from '../forms/HeaderForm';
 import { RichTextForm } from '../forms/RichTextForm';
 import { EntriesForm } from '../forms/EntriesForm';
 import { BulletsForm } from '../forms/BulletsForm';
 import { GroupedForm } from '../forms/GroupedForm';
-import { generateSectionLatex } from '../../model/latex';
+import { SectionJsonEditor } from '../editor/SectionJsonEditor';
 import { getValidatedSection } from '../../model/validation';
 import type {
   Section,
@@ -18,78 +18,7 @@ import type {
 } from '../../model/schema';
 import { cn } from '../../lib/cn';
 
-type FormView = 'form' | 'code';
-
-function SectionLatexView({ section }: { section: Section }) {
-  const [copied, setCopied] = useState(false);
-
-  const latex = useMemo(() => {
-    try {
-      return generateSectionLatex(section);
-    } catch (err) {
-      return `% Error: ${err instanceof Error ? err.message : String(err)}`;
-    }
-  }, [section]);
-
-  const lines = latex.split('\n');
-
-  const handleCopy = async () => {
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(latex);
-      } else {
-        const ta = document.createElement('textarea');
-        ta.value = latex;
-        ta.style.position = 'fixed';
-        ta.style.left = '-999999px';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        ta.remove();
-      }
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // silent
-    }
-  };
-
-  return (
-    <div className="flex flex-col h-full rounded-lg border border-slate-700 bg-slate-950 text-slate-100 font-mono text-xs overflow-hidden">
-      <div className="flex items-center justify-between gap-2 px-3 py-2 bg-slate-900 border-b border-slate-800 shrink-0">
-        <div className="flex items-center gap-2 text-slate-300">
-          <Code2 className="w-3.5 h-3.5 text-fresh-mint" />
-          <span className="font-semibold">{section.title}.tex</span>
-          <span className="text-[10px] text-slate-500">({lines.length} lines)</span>
-        </div>
-        <button
-          type="button"
-          onClick={handleCopy}
-          className={cn(
-            'inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-sans font-medium transition-colors',
-            copied
-              ? 'bg-emerald-700/40 text-emerald-300 border border-emerald-500/40'
-              : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700',
-          )}
-          aria-label="Copy section LaTeX"
-        >
-          {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-          {copied ? 'Copied!' : 'Copy'}
-        </button>
-      </div>
-      <div className="flex-1 overflow-auto p-3 leading-5 selection:bg-emerald-800">
-        <div className="flex min-w-max">
-          <div className="select-none pr-3 text-right text-slate-600 font-mono text-[10px] min-w-[2rem]">
-            {lines.map((_, i) => (
-              <div key={i}>{i + 1}</div>
-            ))}
-          </div>
-          <pre className="flex-1 font-mono text-[11px] text-slate-200 whitespace-pre">{latex}</pre>
-        </div>
-      </div>
-    </div>
-  );
-}
+type FormView = 'form' | 'json';
 
 function SectionJsonButton({ section }: { section: Section }) {
   const [copied, setCopied] = useState(false);
@@ -124,7 +53,7 @@ function SectionJsonButton({ section }: { section: Section }) {
       onClick={handleCopy}
       disabled={!validatedSection}
       className={cn(
-        'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+        'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal',
         copied
           ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
           : 'bg-pure-white text-secondary-text border-border-hairline hover:text-primary-teal hover:border-primary-teal/50',
@@ -210,10 +139,15 @@ function SectionFormContent({
 }
 
 export function SectionFormPanel() {
-  const { doc, selectedSectionId, updateSection } = useDocumentStore();
+  const { doc, selectedSectionId, updateSection, replaceSection } = useDocumentStore();
   const [view, setView] = useState<FormView>('form');
 
   const section = doc?.sections.find((s) => s.id === selectedSectionId);
+
+  const handleApplyJson = useMemo(
+    () => (next: Section) => (section ? replaceSection(section.id, next) : { ok: false as const, error: 'No section selected.' }),
+    [replaceSection, section],
+  );
 
   if (!section) {
     return (
@@ -242,53 +176,60 @@ export function SectionFormPanel() {
           {/* Copy JSON for AI */}
           <SectionJsonButton section={section} />
 
-          {/* View toggle: Form / LaTeX */}
-          <div className="inline-flex p-0.5 bg-warm-off-white border border-border-hairline rounded-lg">
+          {/* View toggle: Form / JSON */}
+          <div
+            className="inline-flex p-0.5 bg-warm-off-white border border-border-hairline rounded-lg"
+            role="group"
+            aria-label="Section editing mode"
+          >
             <button
               type="button"
               onClick={() => setView('form')}
               aria-pressed={view === 'form'}
-              aria-label="Edit form view"
+              aria-label="Form editing mode"
               className={cn(
-                'inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium transition-all',
+                'inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal',
                 view === 'form'
                   ? 'bg-pure-white text-deep-evergreen shadow-xs'
                   : 'text-secondary-text hover:text-main-text',
               )}
             >
               <FileText className="w-3 h-3" />
-              <span>Edit</span>
+              <span>Form</span>
             </button>
             <button
               type="button"
-              onClick={() => setView('code')}
-              aria-pressed={view === 'code'}
-              aria-label="LaTeX code view"
+              onClick={() => setView('json')}
+              aria-pressed={view === 'json'}
+              aria-label="JSON editing mode"
               className={cn(
-                'inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium transition-all',
-                view === 'code'
+                'inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal',
+                view === 'json'
                   ? 'bg-pure-white text-deep-evergreen shadow-xs'
                   : 'text-secondary-text hover:text-main-text',
               )}
             >
-              <Code2 className="w-3 h-3" />
-              <span>LaTeX</span>
+              <Braces className="w-3 h-3" />
+              <span>JSON</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Panel body */}
-      <div className="flex-1 overflow-y-auto">
-        {view === 'form' ? (
-          <div className="p-4">
-            <SectionFormContent section={section} updateSection={updateSection} />
-          </div>
-        ) : (
-          <div className="p-4 h-full min-h-[400px]">
-            <SectionLatexView section={section} />
-          </div>
+      {/* Panel body. Both editors stay mounted so switching modes preserves the
+          latest canonical edits and any unsaved JSON draft. */}
+      <div
+        className={cn(
+          'min-h-0 flex-1',
+          view === 'form' ? 'overflow-y-auto' : 'overflow-hidden p-3',
         )}
+      >
+        <div className="p-4" hidden={view !== 'form'}>
+          <SectionFormContent section={section} updateSection={updateSection} />
+        </div>
+        <div className="h-full" hidden={view !== 'json'}>
+          <SectionJsonEditor section={section} onApply={handleApplyJson} />
+        </div>
       </div>
     </div>
   );

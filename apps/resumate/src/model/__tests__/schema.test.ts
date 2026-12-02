@@ -221,6 +221,22 @@ describe('DocumentSchema & sampleResumeDocument', () => {
     }
   });
 
+  it('preserves unknown/custom fields instead of stripping them', () => {
+    const document = {
+      ...JSON.parse(JSON.stringify(sampleResumeDocument)),
+      customDocumentField: 'keep me',
+      meta: { title: 'Custom fields', authorNote: 'kept' },
+    } as unknown
+
+    const res = DocumentSchema.safeParse(document)
+    expect(res.success).toBe(true)
+    if (res.success) {
+      expect(res.data.customDocumentField).toBe('keep me')
+      expect(res.data.meta.authorNote).toBe('kept')
+      expect(res.data.sections[0].customSectionField).toBeUndefined()
+    }
+  })
+
   it('validates document schema defaults', () => {
     const minimalDoc = {
       schemaVersion: 1 as const,

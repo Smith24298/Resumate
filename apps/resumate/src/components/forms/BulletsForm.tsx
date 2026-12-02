@@ -56,7 +56,7 @@ const BulletRow: React.FC<BulletRowProps> = ({ item, ariaLabel, onUpdate, onDele
         {...attributes}
         {...listeners}
         aria-label="Drag to reorder bullet"
-        className="cursor-grab text-[#65716B] hover:text-[#176F62] p-1.5 mt-1 rounded focus:outline-none"
+        className="cursor-grab text-[#65716B] hover:text-[#176F62] p-1.5 mt-1 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#176F62]"
       >
         <GripVertical className="w-4 h-4" />
       </button>

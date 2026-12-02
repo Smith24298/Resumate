@@ -70,13 +70,19 @@ export const RichTextNodeSchema: z.ZodType<RichTextNode> = z.lazy(
   () => RichTextNodeObjectSchema,
 );
 
+/**
+ * Section payloads are intentionally loose: the renderer only reads known
+ * fields, but unknown/custom metadata supplied through the JSON editor must
+ * survive loading, editing, and saving instead of being silently stripped.
+ * Rich-text nodes and marks stay strict because they are rendered as markup.
+ */
 export const HeaderLinkSchema = z
   .object({
     id: z.string(),
     label: z.string(),
     url: SafeHrefSchema,
   })
-  .strict();
+  .loose();
 export type HeaderLink = z.infer<typeof HeaderLinkSchema>;
 
 export const HeaderDataSchema = z
@@ -88,12 +94,12 @@ export const HeaderDataSchema = z
     location: z.string().optional(),
     links: z.array(HeaderLinkSchema).default([]),
   })
-  .strict();
+  .loose();
 export type HeaderData = z.infer<typeof HeaderDataSchema>;
 
 export const RichTextDataSchema = z
   .object({ body: RichTextNodeSchema })
-  .strict();
+  .loose();
 export type RichTextData = z.infer<typeof RichTextDataSchema>;
 
 export const DateRangeSchema = z
@@ -102,7 +108,7 @@ export const DateRangeSchema = z
     end: z.string().nullable(),
     current: z.boolean(),
   })
-  .strict();
+  .loose();
 export type DateRange = z.infer<typeof DateRangeSchema>;
 
 export const EntryItemSchema = z
@@ -114,12 +120,14 @@ export const EntryItemSchema = z
     dateRange: DateRangeSchema.optional(),
     body: RichTextNodeSchema.optional(),
   })
-  .strict();
+  .loose();
 export type EntryItem = z.infer<typeof EntryItemSchema>;
 
 export const EntriesDataSchema = z
-  .object({ items: z.array(EntryItemSchema).default([]) })
-  .strict();
+  // No default: the collection key is what distinguishes an entries payload from
+  // another shape's custom metadata, so a mismatch must fail schema validation.
+  .object({ items: z.array(EntryItemSchema) })
+  .loose();
 export type EntriesData = z.infer<typeof EntriesDataSchema>;
 
 export const BulletItemSchema = z
@@ -127,12 +135,12 @@ export const BulletItemSchema = z
     id: z.string(),
     text: RichTextNodeSchema,
   })
-  .strict();
+  .loose();
 export type BulletItem = z.infer<typeof BulletItemSchema>;
 
 export const BulletsDataSchema = z
-  .object({ items: z.array(BulletItemSchema).default([]) })
-  .strict();
+  .object({ items: z.array(BulletItemSchema) })
+  .loose();
 export type BulletsData = z.infer<typeof BulletsDataSchema>;
 
 export const GroupItemSchema = z
@@ -141,12 +149,12 @@ export const GroupItemSchema = z
     label: z.string(),
     values: z.array(z.string()).default([]),
   })
-  .strict();
+  .loose();
 export type GroupItem = z.infer<typeof GroupItemSchema>;
 
 export const GroupedDataSchema = z
-  .object({ groups: z.array(GroupItemSchema).default([]) })
-  .strict();
+  .object({ groups: z.array(GroupItemSchema) })
+  .loose();
 export type GroupedData = z.infer<typeof GroupedDataSchema>;
 
 export const ShapeEnum = z.enum(['header', 'richtext', 'entries', 'bullets', 'grouped']);
@@ -173,7 +181,7 @@ export const FieldConfigSchema = z
     labels: z.record(z.string(), z.string()).default({}),
     hidden: z.array(z.string()).default([]),
   })
-  .strict()
+  .loose()
   .optional();
 export type FieldConfig = z.infer<typeof FieldConfigSchema>;
 
@@ -188,7 +196,7 @@ const BaseSectionSchema = z
     visible: z.boolean().default(true),
     fieldConfig: FieldConfigSchema,
   })
-  .strict();
+  .loose();
 
 export const HeaderSectionSchema = BaseSectionSchema.extend({
   shape: z.literal('header'),
@@ -238,7 +246,7 @@ export const TemplateOptionsSchema = z
       .regex(/^#[0-9a-fA-F]{6}$/, 'Accent must be a #RRGGBB colour')
       .default('#176F62'),
   })
-  .strict();
+  .loose();
 export type TemplateOptions = z.infer<typeof TemplateOptionsSchema>;
 
 export const DocumentTemplateSchema = z
@@ -250,12 +258,12 @@ export const DocumentTemplateSchema = z
       accent: '#176F62',
     }),
   })
-  .strict();
+  .loose();
 export type DocumentTemplate = z.infer<typeof DocumentTemplateSchema>;
 
 export const DocumentMetaSchema = z
   .object({ title: z.string() })
-  .strict();
+  .loose();
 export type DocumentMeta = z.infer<typeof DocumentMetaSchema>;
 
 export const DocumentSchema = z
@@ -268,7 +276,7 @@ export const DocumentSchema = z
     }),
     sections: z.array(SectionSchema).default([]),
   })
-  .strict();
+  .loose();
 export type ResumeDocument = z.infer<typeof DocumentSchema>;
 
 export type SectionData = Section['data'];
