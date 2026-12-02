@@ -22,7 +22,7 @@ Use a dedicated test database. Preserve existing test safety guards. Never run a
 
 ## Frontend checks
 
-Run the scripts actually defined in `apps/web/package.json`. At minimum, verify:
+Run the scripts actually defined in `apps/resumate/package.json`. At minimum, verify:
 
 - ESLint.
 - TypeScript compilation.
@@ -44,22 +44,18 @@ A mocked API test does not prove backend integration.
 
 ## Browser E2E
 
-Playwright is configured in `apps/web`; run it with `npm run test:e2e` from that directory. It starts the real FastAPI backend against `TEST_DATABASE_URL` and the Vite dev server, then drives Chromium through the proxy. Never point this suite at the development or production database.
+Playwright is configured in `apps/resumate`. From that directory, install Chromium once with `npm run test:e2e:install`, then run `npm run test:e2e`. The config starts the real FastAPI backend against an isolated SQLite database in `apps/resumate/node_modules/.cache/resumate-e2e/e2e.db` and the Vite dev server, then drives Chromium through the Vite proxy. The backend launcher refuses non-SQLite URLs and production environments, so this suite never points at the development or production database.
 
-Phase 1 E2E coverage:
+Current E2E coverage:
 
-1. Landing page loads and its navigation reaches login and registration.
-2. Login and registration pages load and link back to the landing page.
-3. Client-side validation displays field errors.
-4. Invalid credentials and backend auth errors are displayed.
-5. A unique test user can register and then sign in.
-6. The temporary `/session` placeholder appears after sign-in.
-7. Reloading restores the session.
-8. Sign-out returns the user to login and leaves `/session` protected.
-9. Removed product routes render the not-found page.
-10. Landing, login, and registration have no horizontal overflow at mobile and tablet widths.
+1. Invalid login and registration inputs show feedback; duplicate registration returns the backend conflict, and invalid credentials return 401.
+2. Protected routes redirect signed-out users. A registered user receives HttpOnly cookies, restores the session after reload, refreshes with token rotation, signs out, and can sign in again.
+3. Resume create, rename, autosave, reload, template selection, export, duplication, and deletion use the real browser-to-FastAPI path.
+4. Resume ownership is enforced in the browser path; invalid UUIDs display an error and cross-user reads return 404.
+5. Editor field names are accessible, Unicode and HTML-like text persist without becoming markup, and editor/dashboard layouts are checked at mobile, tablet, and desktop widths.
+6. A new section and its entry fields persist after reload.
 
-Resume creation, analysis, PDF export, profile management, and dark-mode persistence are not Phase 1 E2E concerns.
+ATS analysis and PDF export are not registered backend routes. Profile editing and dark-mode persistence are not implemented.
 
 ## Test environment
 

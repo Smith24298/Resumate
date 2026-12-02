@@ -9,15 +9,7 @@ export interface RepositoryProviderProps {
 }
 
 export function RepositoryProvider({ children, repository = defaultRepository }: RepositoryProviderProps) {
-  const value = useMemo(
-    () => ({
-      repository,
-      setSimulateSaveFailure: repository.setSaveFailure
-        ? (enabled: boolean) => repository.setSaveFailure?.(enabled)
-        : undefined,
-    }),
-    [repository],
-  )
+  const value = useMemo(() => ({ repository }), [repository])
 
   // The Zustand store owns autosave timers, so it receives the same instance.
   setActiveRepository(repository)

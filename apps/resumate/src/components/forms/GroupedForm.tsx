@@ -73,6 +73,7 @@ const GroupCard: React.FC<GroupCardProps> = ({ group, onUpdate, onDelete }) => {
           type="text"
           value={group.label || ''}
           onChange={(e) => onUpdate({ label: e.target.value })}
+          aria-label="Group name"
           placeholder="Group name (e.g. Languages, Frontend)"
           className="flex-1 px-2.5 py-1.5 text-xs font-semibold text-[#1B302B] bg-[#F5F6F2]/50 border border-[#DCE2DB] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#176F62]"
         />
@@ -111,6 +112,7 @@ const GroupCard: React.FC<GroupCardProps> = ({ group, onUpdate, onDelete }) => {
             onChange={(e) => setInputValue(e.target.value)}
             onKeyDown={handleKeyDown}
             onBlur={() => addValues(inputValue)}
+            aria-label={`Values for ${group.label || 'group'}`}
             placeholder="Type and press Enter or comma..."
             className="flex-1 min-w-[150px] px-2 py-1 text-xs text-[#1B302B] bg-transparent border-b border-[#DCE2DB] focus:outline-none focus:border-[#176F62]"
           />

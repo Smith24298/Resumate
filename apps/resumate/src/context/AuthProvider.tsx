@@ -18,6 +18,7 @@ import {
   hasSessionHint,
   setSessionHint,
 } from '../lib/auth/sessionHint'
+import { onSessionExpired } from '../lib/auth/sessionEvents'
 import { AuthContext, type AuthContextValue, type AuthNotice, type AuthStatus } from './authContext'
 
 const SESSION_EXPIRED_NOTICE: AuthNotice = {
@@ -67,6 +68,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!hasSessionHint()) return
     void restoreSession()
   }, [restoreSession])
+
+  useEffect(() => {
+    return onSessionExpired(() => {
+      restorePromise.current = Promise.resolve(false)
+      clearSessionHint()
+      setUser(null)
+      setStatus('unauthenticated')
+      showNotice(SESSION_EXPIRED_NOTICE)
+    })
+  }, [showNotice])
 
   const register = useCallback(
     async (payload: Parameters<AuthContextValue['register']>[0]) => {

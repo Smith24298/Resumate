@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, ChevronDown, ChevronUp, Trash2 } from 'lucide-react';
@@ -28,6 +28,7 @@ export const EntryCard: React.FC<EntryCardProps> = ({
     id: entry.id,
   });
   const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const idPrefix = useId().replaceAll(':', '');
 
   const labels = {
     title: fieldConfig?.labels?.title || 'Title / Role',
@@ -58,6 +59,7 @@ export const EntryCard: React.FC<EntryCardProps> = ({
   const inputClass =
     'w-full px-3 py-1.5 text-xs text-[#1B302B] bg-white border border-[#DCE2DB] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#176F62]';
   const handleBlur = (field: string) => setTouched((previous) => ({ ...previous, [field]: true }));
+  const fieldId = (field: string) => `${idPrefix}-${field}`;
 
   return (
     <div
@@ -108,10 +110,11 @@ export const EntryCard: React.FC<EntryCardProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {!isHidden('title') && (
               <div>
-                <label className="block text-[11px] font-medium text-[#1B302B] mb-1">
+                <label htmlFor={fieldId('title')} className="block text-[11px] font-medium text-[#1B302B] mb-1">
                   {labels.title} <span className="text-red-500">*</span>
                 </label>
                 <input
+                  id={fieldId('title')}
                   type="text"
                   value={entry.title || ''}
                   onChange={(event) => onUpdate({ title: event.target.value })}
@@ -128,10 +131,11 @@ export const EntryCard: React.FC<EntryCardProps> = ({
 
             {!isHidden('subtitle') && (
               <div>
-                <label className="block text-[11px] font-medium text-[#1B302B] mb-1">
+                <label htmlFor={fieldId('subtitle')} className="block text-[11px] font-medium text-[#1B302B] mb-1">
                   {labels.subtitle}
                 </label>
                 <input
+                  id={fieldId('subtitle')}
                   type="text"
                   value={entry.subtitle || ''}
                   onChange={(event) => onUpdate({ subtitle: event.target.value })}
@@ -143,10 +147,11 @@ export const EntryCard: React.FC<EntryCardProps> = ({
 
             {!isHidden('location') && (
               <div>
-                <label className="block text-[11px] font-medium text-[#1B302B] mb-1">
+                <label htmlFor={fieldId('location')} className="block text-[11px] font-medium text-[#1B302B] mb-1">
                   {labels.location}
                 </label>
                 <input
+                  id={fieldId('location')}
                   type="text"
                   value={entry.location || ''}
                   onChange={(event) => onUpdate({ location: event.target.value })}
@@ -158,10 +163,11 @@ export const EntryCard: React.FC<EntryCardProps> = ({
 
             {!isHidden('dates') && (
               <div className="space-y-1">
-                <label className="block text-[11px] font-medium text-[#1B302B]">{labels.dates}</label>
+                <span className="block text-[11px] font-medium text-[#1B302B]">{labels.dates}</span>
                 <div className="flex items-center gap-2">
                   <input
                     type="text"
+                    aria-label={`${labels.dates} start`}
                     value={range.start || ''}
                     onChange={(event) =>
                       updateRange({ start: event.target.value.trim() ? event.target.value : null })
@@ -173,6 +179,7 @@ export const EntryCard: React.FC<EntryCardProps> = ({
                   {!range.current && (
                     <input
                       type="text"
+                      aria-label={`${labels.dates} end`}
                       value={range.end || ''}
                       onChange={(event) =>
                         updateRange({ end: event.target.value.trim() ? event.target.value : null })
@@ -208,6 +215,7 @@ export const EntryCard: React.FC<EntryCardProps> = ({
               <RichTextField
                 value={entry.body}
                 onChange={(body) => onUpdate({ body })}
+                ariaLabel={`${labels.body} for ${entry.title || 'entry'}`}
                 placeholder="Bullet points, accomplishments, impact..."
               />
             </div>

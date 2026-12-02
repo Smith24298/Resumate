@@ -27,11 +27,12 @@ export interface BulletsFormProps {
 
 interface BulletRowProps {
   item: BulletItem;
+  ariaLabel: string;
   onUpdate: (content: RichTextNode) => void;
   onDelete: () => void;
 }
 
-const BulletRow: React.FC<BulletRowProps> = ({ item, onUpdate, onDelete }) => {
+const BulletRow: React.FC<BulletRowProps> = ({ item, ariaLabel, onUpdate, onDelete }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: item.id,
   });
@@ -64,6 +65,7 @@ const BulletRow: React.FC<BulletRowProps> = ({ item, onUpdate, onDelete }) => {
         <RichTextField
           value={content}
           onChange={onUpdate}
+          ariaLabel={ariaLabel}
           placeholder="Describe certification, award, or bullet point..."
           className="border-0 shadow-none focus-within:ring-1"
         />
@@ -127,10 +129,11 @@ export const BulletsForm: React.FC<BulletsFormProps> = ({ section, onChange }) =
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
           <div className="space-y-2">
-            {items.map((item) => (
+            {items.map((item, index) => (
               <BulletRow
                 key={item.id}
                 item={item}
+                ariaLabel={`${section.title} item ${index + 1}`}
                 onUpdate={(content) => updateBullet(item.id, content)}
                 onDelete={() => deleteBullet(item.id)}
               />

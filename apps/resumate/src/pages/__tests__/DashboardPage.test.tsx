@@ -25,7 +25,6 @@ describe('DashboardPage', () => {
       },
       duplicate: async () => created,
       remove: async () => undefined,
-      restore: async () => undefined,
     }
 
     const router = createMemoryRouter(

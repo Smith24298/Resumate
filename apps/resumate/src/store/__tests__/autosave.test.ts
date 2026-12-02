@@ -26,7 +26,6 @@ function mockRepository(
     rename: async () => summary,
     duplicate: async () => ({ ...document, id: 'resume-2' }),
     remove: async () => undefined,
-    restore: async () => undefined,
   }
 }
 

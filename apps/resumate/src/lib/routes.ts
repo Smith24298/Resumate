@@ -1,24 +1,29 @@
-/** Current path-based routes. The hash constants below are kept for legacy pages. */
+/** Browser-router paths used by the app. */
 export const PATHS = {
+  landing: '/',
   dashboard: '/',
+  login: '/login',
+  register: '/register',
+  session: '/session',
   resume: (id: string) => `/resume/${encodeURIComponent(id)}`,
 } as const
 
-export type AppRoute = 'landing' | 'login' | 'register' | 'session' | 'editor'
+/** Backwards-compatible aliases for older auth components. */
+export const ROUTES = {
+  landing: PATHS.landing,
+  login: PATHS.login,
+  register: PATHS.register,
+  session: PATHS.session,
+  editor: PATHS.dashboard,
+} as const
 
-export const ROUTES: Record<AppRoute, string> = {
-  landing: '#/',
-  login: '#/login',
-  register: '#/register',
-  session: '#/session',
-  editor: '#/editor',
-}
+export type AppRoute = keyof typeof ROUTES
 
 export function routeFromHash(hash: string): AppRoute {
   const path = hash.replace(/^#/, '')
-  if (path === '/login') return 'login'
-  if (path === '/register') return 'register'
-  if (path === '/session') return 'session'
+  if (path === PATHS.login) return 'login'
+  if (path === PATHS.register) return 'register'
+  if (path === PATHS.session) return 'session'
   if (path === '/editor' || path.startsWith('/editor/')) return 'editor'
   return 'landing'
 }

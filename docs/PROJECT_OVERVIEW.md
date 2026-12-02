@@ -17,24 +17,24 @@ The product must evaluate resumes against a supplied job description rather than
 
 ## Current implementation status
 
-The current frontend scope is strictly Phase 1:
+The current frontend includes:
 
-- Public landing page at `/`.
-- Login at `/login`.
-- Registration at `/register`.
-- Authentication and session management using the existing FastAPI auth contract.
+- Login and registration at `/login` and `/register`.
+- A protected resume dashboard at `/` with resume creation, JSON import/export,
+  search, sorting, view selection, rename, duplicate, and delete actions.
+- A protected editor at `/resume/:id` with autosave, two templates, resume
+  section editing, and rich-text fields.
+- A temporary authenticated session check at `/session`.
 
-A temporary authenticated-only placeholder at `/session` exists solely to complete post-login redirect, session-restoration, logout, and protected-route checks. It is not a dashboard or product workspace.
+The backend exposes authentication, the current-user read endpoint, and
+authenticated resume CRUD. Resume reads and writes are scoped to the current
+user.
 
 **Not yet in scope:**
 
-- Dashboard.
-- Resume management.
-- Resume editor.
-- ATS analysis.
-- PDF export.
-- Profile management.
-
-The backend still contains authentication plus existing resume, analysis, and related infrastructure. Those modules are retained, not redesigned, and are not exposed by the Phase 1 frontend. Backend source remains authoritative for the API contract.
+- Public landing-page routing.
+- ATS analysis (the analysis router is not mounted).
+- PDF export (no PDF route is registered; the editor action is disabled).
+- Profile editing (only `GET /users/me` is exposed).
 
 Do not describe planned product capabilities as implemented. Later phases will be defined separately.

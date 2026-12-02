@@ -28,7 +28,6 @@ export interface DocumentState {
   saveStatus: SaveStatus;
   lastSavedAt: Date | null;
   error: string | null;
-  externalChange: boolean;
 
   selectedSectionId: string | null;
   history: ResumeDocument[];
@@ -38,8 +37,6 @@ export interface DocumentState {
   loadResume: (id: string) => Promise<void>;
   retrySave: () => Promise<void>;
   flushSave: () => Promise<void>;
-  markExternalChange: () => void;
-  clearExternalChange: () => void;
 
   setSelectedSectionId: (id: string | null) => void;
   addSection: (section: Section, index?: number) => void;
@@ -306,7 +303,6 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
     saveStatus: 'saved',
     lastSavedAt: null,
     error: null,
-    externalChange: false,
     selectedSectionId: null,
     history: [],
     future: [],
@@ -321,7 +317,6 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
       set({
         status: 'loading',
         error: null,
-        externalChange: false,
         saveStatus: 'saved',
         ...(switching
           ? { doc: null, selectedSectionId: null, history: [], future: [], validationErrors: {} }
@@ -369,9 +364,6 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
       if (get().status !== 'ready') return;
       if (get().saveStatus === 'dirty' || get().saveStatus === 'error') await runSave();
     },
-
-    markExternalChange: () => set({ externalChange: true }),
-    clearExternalChange: () => set({ externalChange: false }),
 
     setSelectedSectionId: (id) => set({ selectedSectionId: id }),
 

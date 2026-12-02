@@ -27,6 +27,11 @@ class RefreshTokenReuseError(Exception):
     """Raised when a previously revoked refresh token is reused."""
 
 
+def _as_utc(value: datetime) -> datetime:
+    """Normalize database timestamps that may be naive under SQLite."""
+    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+
+
 def register_user(db: Session, user_data: RegisterRequest) -> RegisterResponse:
     """
     Registers a new user in the database.
@@ -156,7 +161,7 @@ def rotate_refresh_token(
         db.commit()
         raise RefreshTokenReuseError("Refresh token reuse detected")
 
-    if token_record.expires_at <= datetime.now(UTC):
+    if _as_utc(token_record.expires_at) <= datetime.now(UTC):
         raise ValueError("Refresh token expired")
 
     token_record.revoked_at = datetime.now(UTC)

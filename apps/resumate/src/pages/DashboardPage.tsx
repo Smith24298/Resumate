@@ -93,30 +93,31 @@ export function DashboardPage() {
   }
 
   const remove = async (id: string) => {
-    await repository.remove(id)
-    await refresh()
-    showToast({
-      message: 'Resume deleted',
-      actionLabel: 'Undo',
-      durationMs: 6000,
-      onAction: () => {
-        void repository.restore(id).then(refresh)
-      },
-    })
+    try {
+      await repository.remove(id)
+      await refresh()
+      showToast({ message: 'Resume deleted' })
+    } catch (cause) {
+      showToast({ message: cause instanceof Error ? cause.message : 'Could not delete resume' })
+    }
   }
 
   const exportResume = async (id: string) => {
-    const document = await repository.get(id)
-    if (!document) {
-      showToast({ message: 'Resume not found' })
-      return
+    try {
+      const document = await repository.get(id)
+      if (!document) {
+        showToast({ message: 'Resume not found' })
+        return
+      }
+      const validated = getValidatedDocument(document)
+      if (!validated) {
+        showToast({ message: 'Fix validation errors before exporting' })
+        return
+      }
+      downloadJson(validated, `${safeFileName(validated.meta.title)}.json`)
+    } catch (cause) {
+      showToast({ message: cause instanceof Error ? cause.message : 'Could not export resume' })
     }
-    const validated = getValidatedDocument(document)
-    if (!validated) {
-      showToast({ message: 'Fix validation errors before exporting' })
-      return
-    }
-    downloadJson(validated, `${safeFileName(validated.meta.title)}.json`)
   }
 
   const visible = useMemo(() => {

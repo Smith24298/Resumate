@@ -4,7 +4,6 @@ import { ArrowLeft, RotateCw } from 'lucide-react'
 import { EditorShell } from '../components/layout/EditorShell'
 import { ResumeCardSkeleton } from '../components/ui/Skeleton'
 import { useToast } from '../components/ui/toastContext'
-import { SUMMARY_KEY } from '../data/localStorageRepository'
 import { PATHS } from '../lib/routes'
 import { useDocumentStore } from '../store/documentStore'
 
@@ -13,12 +12,9 @@ export function EditorPage() {
   const status = useDocumentStore((state) => state.status)
   const saveStatus = useDocumentStore((state) => state.saveStatus)
   const error = useDocumentStore((state) => state.error)
-  const externalChange = useDocumentStore((state) => state.externalChange)
   const loadResume = useDocumentStore((state) => state.loadResume)
   const flushSave = useDocumentStore((state) => state.flushSave)
   const retrySave = useDocumentStore((state) => state.retrySave)
-  const markExternalChange = useDocumentStore((state) => state.markExternalChange)
-  const clearExternalChange = useDocumentStore((state) => state.clearExternalChange)
   const { showToast } = useToast()
   const pendingRef = useRef(false)
 
@@ -56,16 +52,6 @@ export function EditorPage() {
     window.addEventListener('beforeunload', onBeforeUnload)
     return () => window.removeEventListener('beforeunload', onBeforeUnload)
   }, [flushSave])
-
-  useEffect(() => {
-    if (!id) return
-    const documentKey = `resumate:doc:${id}`
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === documentKey || event.key === SUMMARY_KEY) markExternalChange()
-    }
-    window.addEventListener('storage', onStorage)
-    return () => window.removeEventListener('storage', onStorage)
-  }, [id, markExternalChange])
 
   useEffect(() => {
     if (saveStatus !== 'error') return
@@ -115,29 +101,7 @@ export function EditorPage() {
     )
   }
 
-  return (
-    <div className="relative">
-      {externalChange && (
-        <div
-          role="status"
-          className="absolute inset-x-0 top-0 z-50 flex flex-wrap items-center justify-center gap-3 border-b border-border-hairline bg-soft-mint px-4 py-2 text-xs text-deep-evergreen"
-        >
-          <span>This resume changed in another tab - Reload</span>
-          <button
-            type="button"
-            onClick={() => {
-              clearExternalChange()
-              void loadResume(id)
-            }}
-            className="rounded border border-primary-teal px-2 py-0.5 font-semibold text-primary-teal hover:bg-pure-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal"
-          >
-            Reload
-          </button>
-        </div>
-      )}
-      <EditorShell resumeId={id} />
-    </div>
-  )
+  return <EditorShell resumeId={id} />
 }
 
 function StatePage({

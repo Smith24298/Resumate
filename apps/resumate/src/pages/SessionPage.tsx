@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { AuthNoticeBanner } from '../components/auth/AuthNoticeBanner'
 import { BrandMark } from '../components/BrandMark'
 import { ProtectedRoute, SessionLoading } from '../components/auth/ProtectedRoute'
 import { Icon } from '../components/Icon'
 import { useAuth } from '../hooks/useAuth'
 import { cn } from '../lib/cn'
-import { ROUTES } from '../lib/routes'
+import { PATHS, ROUTES } from '../lib/routes'
 
 export function SessionPage() {
   useEffect(() => {
@@ -21,6 +22,7 @@ export function SessionPage() {
 
 function SessionDashboard() {
   const { user, logout, refreshSession } = useAuth()
+  const navigate = useNavigate()
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [actionMessage, setActionMessage] = useState<{
@@ -51,7 +53,7 @@ function SessionDashboard() {
 
     await logout()
     setIsSigningOut(false)
-    window.location.hash = ROUTES.login
+    navigate(PATHS.login, { replace: true })
   }
 
   return (
