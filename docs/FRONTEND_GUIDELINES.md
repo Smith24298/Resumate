@@ -6,8 +6,10 @@ The frontend currently implements login, registration, a protected resume
 dashboard, and a protected resume editor. The dashboard supports resume
 creation/import, JSON export, search, sorting, view selection, rename,
 duplication, and deletion. The editor supports section and rich-text editing,
-autosave, and two templates. `/session` is a temporary authentication check,
-not a profile page.
+per-section Form/JSON synchronized editing against one canonical document,
+autosave, two templates, and a read-only LaTeX view. Invalid JSON never replaces
+the last valid document. `/session` is a temporary authentication check, not a
+profile page.
 
 There is no public landing-page route, ATS analysis, or PDF export. Profile
 editing is also unavailable; the backend only exposes `GET /users/me`. Do not

@@ -61,6 +61,43 @@ describe('documentStore', () => {
     expect(useDocumentStore.getState().history).toHaveLength(50)
   })
 
+  it('replaces a whole section from JSON and keeps the selection in sync', () => {
+    const header = useDocumentStore.getState().doc?.sections[0]
+    if (!header || header.shape !== 'header') throw new Error('Expected header section')
+
+    const result = useDocumentStore.getState().replaceSection(header.id, {
+      ...header,
+      id: 'header-renamed',
+      title: 'Contact',
+      data: { ...header.data, fullName: 'JSON Updated', customField: 'kept' },
+    })
+
+    expect(result).toEqual({ ok: true })
+    const updated = useDocumentStore
+      .getState()
+      .doc?.sections.find((section) => section.id === 'header-renamed')
+    expect(updated?.title).toBe('Contact')
+    expect(updated?.data).toMatchObject({ fullName: 'JSON Updated', customField: 'kept' })
+    expect(useDocumentStore.getState().selectedSectionId).toBe('header-renamed')
+  })
+
+  it('rejects a JSON section id that collides with another section', () => {
+    const sections = useDocumentStore.getState().doc?.sections ?? []
+    const header = sections[0]
+    const experience = sections[2]
+    if (!header || header.shape !== 'header' || !experience) {
+      throw new Error('Expected header and experience sections')
+    }
+
+    const result = useDocumentStore.getState().replaceSection(header.id, {
+      ...header,
+      id: experience.id,
+    })
+
+    expect(result.ok).toBe(false)
+    expect(useDocumentStore.getState().doc?.sections[0].id).toBe(header.id)
+  })
+
   it('records field-level errors in the navigator error map', () => {
     const header = useDocumentStore.getState().doc?.sections[0]
     if (!header || header.shape !== 'header') throw new Error('Expected header section')

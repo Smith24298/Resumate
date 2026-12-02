@@ -146,7 +146,16 @@ export function generateSectionLatex(section: Section): string {
   return lines.join('\n');
 }
 
+const CLASSIC_HEADER_MACRO = `\\newcommand{\\resumeHeader}[2]{%
+  \\begin{center}{\\Huge\\bfseries #1}\\\\[3pt]{\\large\\color{accent}#2}\\end{center}%
+}`;
+
+const MODERN_HEADER_MACRO = `\\newcommand{\\resumeHeader}[2]{%
+  \\begin{flushleft}{\\Huge\\bfseries\\color{accent}#1}\\\\[2pt]{\\large #2}\\end{flushleft}%
+}`;
+
 const PREAMBLE = `\\documentclass[%FONT%,letterpaper]{article}
+% Template: %TEMPLATE%
 \\usepackage[%MARGIN%]{geometry}
 \\usepackage[hidelinks]{hyperref}
 \\usepackage{enumitem}
@@ -154,13 +163,11 @@ const PREAMBLE = `\\documentclass[%FONT%,letterpaper]{article}
 \\usepackage{xcolor}
 \\usepackage{ulem}
 \\usepackage{etoolbox}
-
+%FONT_SETUP%
 \\definecolor{accent}{HTML}{%ACCENT%}
 
 % Contract macros. The HTML preview and this source are generated from the same document.
-\\newcommand{\\resumeHeader}[2]{%
-  \\begin{center}{\\Huge\\bfseries #1}\\\\[3pt]{\\large\\color{accent}#2}\\end{center}%
-}
+%HEADER_MACRO%
 \\newcommand{\\resumeSection}[1]{\\par\\medskip\\noindent{\\large\\bfseries\\color{accent}#1}\\par\\hrule\\smallskip}
 \\newcommand{\\resumeSectionEnd}{\\par\\bigskip}
 \\newcommand{\\resumeEntry}[5]{%
@@ -182,11 +189,19 @@ export function generateLatex(document: ResumeDocument): string {
   const parsed = DocumentSchema.safeParse(document);
   const source = parsed.success ? parsed.data : document;
   const options = source.template.options;
+  const templateId = (source.template.id || 'classic').toLowerCase();
+  const modern = templateId === 'modern';
 
   const preamble = PREAMBLE
     .replace('%FONT%', fontSizeToLatex(options.fontSize))
     .replace('%MARGIN%', marginToLatex(options.margin))
-    .replace('%ACCENT%', safeAccent(options.accent));
+    .replace('%ACCENT%', safeAccent(options.accent))
+    .replace('%TEMPLATE%', modern ? 'modern' : 'classic')
+    .replace(
+      '%FONT_SETUP%',
+      modern ? '\\renewcommand{\\familydefault}{\\sfdefault}\n' : '',
+    )
+    .replace('%HEADER_MACRO%', modern ? MODERN_HEADER_MACRO : CLASSIC_HEADER_MACRO);
 
   const header = getHeaderData(source);
   const body: string[] = [];
