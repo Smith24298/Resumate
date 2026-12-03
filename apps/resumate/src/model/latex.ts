@@ -159,7 +159,6 @@ const PREAMBLE = `\\documentclass[%FONT%,letterpaper]{article}
 \\usepackage[%MARGIN%]{geometry}
 \\usepackage[hidelinks]{hyperref}
 \\usepackage{enumitem}
-\\usepackage{titlesec}
 \\usepackage{xcolor}
 \\usepackage{ulem}
 \\usepackage{etoolbox}

@@ -1,9 +1,12 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Download, FileDown, LayoutTemplate, Redo2, Undo2 } from 'lucide-react'
-import { downloadJson, safeFileName } from '../../lib/download'
+import { ArrowLeft, Download, FileDown, LayoutTemplate, Loader2, Redo2, Undo2 } from 'lucide-react'
+import { downloadBlob, downloadJson, safeFileName } from '../../lib/download'
 import { PATHS } from '../../lib/routes'
 import { getValidatedDocument } from '../../model/validation'
+import { resumeApi } from '../../lib/resumes/api'
+import { ApiError } from '../../lib/apiClient'
+import { useToast } from '../ui/toastContext'
 import { useDocumentStore } from '../../store/documentStore'
 import { cn } from '../../lib/cn'
 import { SaveStatus } from './SaveStatus'
@@ -16,12 +19,35 @@ export function EditorTopBar({ resumeId }: { resumeId: string }) {
   const undo = useDocumentStore((state) => state.undo)
   const redo = useDocumentStore((state) => state.redo)
   const setTemplate = useDocumentStore((state) => state.setTemplate)
+  const { showToast } = useToast()
+  const [exportingPdf, setExportingPdf] = useState(false)
 
   const validated = useMemo(() => (doc ? getValidatedDocument(doc) : null), [doc])
   const templateId = (doc?.template.id ?? 'classic').toLowerCase()
 
   const iconButton =
     'rounded p-1.5 text-secondary-text hover:bg-soft-mint hover:text-primary-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal disabled:opacity-30 disabled:cursor-not-allowed'
+
+  const handleDownloadPdf = async () => {
+    if (!validated || exportingPdf) return
+    setExportingPdf(true)
+    try {
+      const { blob, filename } = await resumeApi.exportPdf(resumeId, {
+        title: validated.meta.title,
+        content: validated as unknown as Record<string, unknown>,
+      })
+      const fallback = `${safeFileName(validated.meta.title)}.pdf`
+      downloadBlob(blob, filename || fallback)
+    } catch (error) {
+      const message =
+        error instanceof ApiError
+          ? error.message
+          : 'Could not generate the PDF. Please try again.'
+      showToast({ message })
+    } finally {
+      setExportingPdf(false)
+    }
+  }
 
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border-hairline bg-pure-white px-3 py-2 sm:px-4">
@@ -82,17 +108,23 @@ export function EditorTopBar({ resumeId }: { resumeId: string }) {
         Export JSON
       </button>
 
-      <span title="PDF export coming soon">
-        <button
-          type="button"
-          disabled
-          aria-disabled="true"
-          className="inline-flex cursor-not-allowed items-center gap-1.5 rounded border border-border-hairline bg-warm-off-white px-2.5 py-1.5 text-xs font-medium text-secondary-text opacity-60"
-        >
-          <FileDown className="h-3.5 w-3.5" />
-          Download PDF
-        </button>
-      </span>
+      <button
+        type="button"
+        onClick={() => void handleDownloadPdf()}
+        disabled={!validated || exportingPdf}
+        aria-busy={exportingPdf}
+        title={
+          exportingPdf
+            ? 'Generating PDF...'
+            : validated
+              ? 'Download this resume as a PDF'
+              : 'Fix validation errors before exporting'
+        }
+        className="inline-flex items-center gap-1.5 rounded border border-border-hairline bg-pure-white px-2.5 py-1.5 text-xs font-medium text-main-text hover:border-primary-teal hover:bg-soft-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        {exportingPdf ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileDown className="h-3.5 w-3.5" />}
+        {exportingPdf ? 'Generating PDF...' : 'Download PDF'}
+      </button>
 
     </header>
   )

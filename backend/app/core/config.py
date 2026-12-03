@@ -22,6 +22,13 @@ class Settings(BaseSettings):
     JWT_ISSUER: str = "resumate"
     JWT_AUDIENCE: str = "resumate-api"
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    LATEX_ENGINE: str = "pdflatex"
+    LATEX_COMPILE_TIMEOUT_SECONDS: int = 20
+    LATEX_USE_DOCKER: bool = False
+    LATEX_DOCKER_IMAGE: str = "texlive/texlive:latest"
+    LATEX_DOCKER_CPUS: str = "1.0"
+    LATEX_DOCKER_MEMORY: str = "512m"
+    LATEX_DOCKER_PIDS: str = "128"
 
 
 settings = Settings()

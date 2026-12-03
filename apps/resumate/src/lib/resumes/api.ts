@@ -1,4 +1,4 @@
-import { ApiError, apiRequest } from '../apiClient'
+import { ApiError, apiRequest, apiRequestBlob } from '../apiClient'
 import { refreshSessionOnce } from '../auth/session'
 import { announceSessionExpired } from '../auth/sessionEvents'
 
@@ -79,6 +79,32 @@ export const resumeApi = {
     return requestWithRefresh<void>(`/resumes/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     })
+  },
+
+  async exportPdf(
+    id: string,
+    payload?: { title?: string; content?: Record<string, unknown> },
+  ): Promise<{ blob: Blob; filename: string | null }> {
+    const path = `/resumes/${encodeURIComponent(id)}/export/pdf`
+    const options = {
+      method: 'POST' as const,
+      accept: 'application/pdf',
+      ...(payload ? { body: payload } : {}),
+    }
+    try {
+      const result = await apiRequestBlob(path, options)
+      return { blob: result.blob, filename: result.filename }
+    } catch (error) {
+      if (!isUnauthorized(error)) throw error
+      try {
+        await refreshSessionOnce()
+      } catch {
+        announceSessionExpired()
+        throw error
+      }
+      const result = await apiRequestBlob(path, options)
+      return { blob: result.blob, filename: result.filename }
+    }
   },
 }
 
