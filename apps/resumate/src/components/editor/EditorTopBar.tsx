@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Download, FileDown, LayoutTemplate, Redo2, Undo2 } from 'lucide-react'
-import { downloadJson, safeFileName } from '../../lib/download'
+import { ArrowLeft, Download, FileCode2, LayoutTemplate, Redo2, Undo2 } from 'lucide-react'
+import { downloadJson, downloadText, safeFileName } from '../../lib/download'
+import { generateLatex } from '../../model/latex'
 import { PATHS } from '../../lib/routes'
 import { getValidatedDocument } from '../../model/validation'
 import { useDocumentStore } from '../../store/documentStore'
@@ -19,6 +20,17 @@ export function EditorTopBar({ resumeId }: { resumeId: string }) {
 
   const validated = useMemo(() => (doc ? getValidatedDocument(doc) : null), [doc])
   const templateId = (doc?.template.id ?? 'classic').toLowerCase()
+
+  const handleDownloadLatex = () => {
+    if (!doc) return
+    try {
+      const latex = generateLatex(doc)
+      const filename = `${safeFileName(doc.meta.title)}.tex`
+      downloadText(latex, filename, 'text/x-tex')
+    } catch {
+      // generateLatex failure is surfaced in the LaTeX view; silently ignore here
+    }
+  }
 
   const iconButton =
     'rounded p-1.5 text-secondary-text hover:bg-soft-mint hover:text-primary-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal disabled:opacity-30 disabled:cursor-not-allowed'
@@ -82,17 +94,16 @@ export function EditorTopBar({ resumeId }: { resumeId: string }) {
         Export JSON
       </button>
 
-      <span title="PDF export coming soon">
-        <button
-          type="button"
-          disabled
-          aria-disabled="true"
-          className="inline-flex cursor-not-allowed items-center gap-1.5 rounded border border-border-hairline bg-warm-off-white px-2.5 py-1.5 text-xs font-medium text-secondary-text opacity-60"
-        >
-          <FileDown className="h-3.5 w-3.5" />
-          Download PDF
-        </button>
-      </span>
+      <button
+        type="button"
+        disabled={!doc}
+        title="Download the generated LaTeX source for this resume"
+        onClick={handleDownloadLatex}
+        className="inline-flex items-center gap-1.5 rounded border border-border-hairline bg-pure-white px-2.5 py-1.5 text-xs font-medium text-main-text hover:border-primary-teal hover:bg-soft-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        <FileCode2 className="h-3.5 w-3.5" />
+        Download LaTeX
+      </button>
 
     </header>
   )

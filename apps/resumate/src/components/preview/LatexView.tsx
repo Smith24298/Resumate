@@ -1,8 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import type { ResumeDocument } from '../../model/document';
 import { generateLatex } from '../../model/latex';
-import { getValidatedDocument } from '../../model/validation';
-import { Copy, Check, Sparkles, Code2 } from 'lucide-react';
+import { Copy, Check, Code2 } from 'lucide-react';
 
 export interface LatexViewProps {
   document: ResumeDocument;
@@ -11,7 +10,6 @@ export interface LatexViewProps {
 
 export const LatexView: React.FC<LatexViewProps> = ({ document, className = '' }) => {
   const [copiedLatex, setCopiedLatex] = useState(false);
-  const [copiedJson, setCopiedJson] = useState(false);
 
   const latexCode = useMemo(() => {
     try {
@@ -21,21 +19,15 @@ export const LatexView: React.FC<LatexViewProps> = ({ document, className = '' }
     }
   }, [document]);
 
-  const validatedDocument = useMemo(() => getValidatedDocument(document), [document]);
-  const jsonString = useMemo(
-    () => (validatedDocument ? JSON.stringify(validatedDocument, null, 2) : ''),
-    [validatedDocument],
-  );
-
   const lines = useMemo(() => latexCode.split('\n'), [latexCode]);
 
-  const copyToClipboard = async (text: string, type: 'latex' | 'json') => {
+  const copyLatex = async () => {
     try {
       if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(text);
+        await navigator.clipboard.writeText(latexCode);
       } else {
         const textArea = window.document.createElement('textarea');
-        textArea.value = text;
+        textArea.value = latexCode;
         textArea.style.position = 'fixed';
         textArea.style.left = '-999999px';
         window.document.body.appendChild(textArea);
@@ -43,14 +35,8 @@ export const LatexView: React.FC<LatexViewProps> = ({ document, className = '' }
         window.document.execCommand('copy');
         textArea.remove();
       }
-
-      if (type === 'latex') {
-        setCopiedLatex(true);
-        setTimeout(() => setCopiedLatex(false), 2000);
-      } else {
-        setCopiedJson(true);
-        setTimeout(() => setCopiedJson(false), 2000);
-      }
+      setCopiedLatex(true);
+      setTimeout(() => setCopiedLatex(false), 2000);
     } catch {
       // Clipboard write failed
     }
@@ -76,7 +62,7 @@ export const LatexView: React.FC<LatexViewProps> = ({ document, className = '' }
           {/* Copy LaTeX button */}
           <button
             type="button"
-            onClick={() => copyToClipboard(latexCode, 'latex')}
+            onClick={() => void copyLatex()}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-sans font-medium transition-colors ${
               copiedLatex
                 ? 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/40'
@@ -86,26 +72,6 @@ export const LatexView: React.FC<LatexViewProps> = ({ document, className = '' }
           >
             {copiedLatex ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copiedLatex ? 'Copied LaTeX!' : 'Copy LaTeX'}</span>
-          </button>
-
-          {/* Copy JSON for AI button */}
-          <button
-            type="button"
-            onClick={() => copyToClipboard(jsonString, 'json')}
-            disabled={!validatedDocument}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-sans font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-              copiedJson
-                ? 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/40'
-                : 'bg-emerald-950/80 hover:bg-emerald-900/80 text-emerald-300 border border-emerald-800/80'
-            }`}
-            title={
-              validatedDocument
-                ? 'Copy validated JSON representation for AI prompt context'
-                : 'Fix validation errors before copying JSON'
-            }
-          >
-            {copiedJson ? <Check className="w-3.5 h-3.5" /> : <Sparkles className="w-3.5 h-3.5 text-emerald-400" />}
-            <span>{copiedJson ? 'Copied JSON!' : 'Copy JSON for AI'}</span>
           </button>
         </div>
       </div>

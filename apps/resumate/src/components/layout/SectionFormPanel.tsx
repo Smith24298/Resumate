@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { FileText, Braces, Check, Sparkles } from 'lucide-react';
+import { FileText, Braces } from 'lucide-react';
 import { useDocumentStore } from '../../store/documentStore';
 import { HeaderForm } from '../forms/HeaderForm';
 import { RichTextForm } from '../forms/RichTextForm';
@@ -7,7 +7,6 @@ import { EntriesForm } from '../forms/EntriesForm';
 import { BulletsForm } from '../forms/BulletsForm';
 import { GroupedForm } from '../forms/GroupedForm';
 import { SectionJsonEditor } from '../editor/SectionJsonEditor';
-import { getValidatedSection } from '../../model/validation';
 import type {
   Section,
   HeaderData,
@@ -19,57 +18,6 @@ import type {
 import { cn } from '../../lib/cn';
 
 type FormView = 'form' | 'json';
-
-function SectionJsonButton({ section }: { section: Section }) {
-  const [copied, setCopied] = useState(false);
-  const validatedSection = useMemo(() => getValidatedSection(section), [section]);
-
-  const handleCopy = async () => {
-    if (!validatedSection) return;
-    const json = JSON.stringify(validatedSection, null, 2);
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(json);
-      } else {
-        const ta = document.createElement('textarea');
-        ta.value = json;
-        ta.style.position = 'fixed';
-        ta.style.left = '-999999px';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        ta.remove();
-      }
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // silent
-    }
-  };
-
-  return (
-    <button
-      type="button"
-      onClick={handleCopy}
-      disabled={!validatedSection}
-      className={cn(
-        'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal',
-        copied
-          ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-          : 'bg-pure-white text-secondary-text border-border-hairline hover:text-primary-teal hover:border-primary-teal/50',
-      )}
-      aria-label="Copy section JSON for AI"
-      title={
-        validatedSection
-          ? 'Copy validated section JSON for AI prompting'
-          : 'Fix section validation errors before copying JSON'
-      }
-    >
-      {copied ? <Check className="w-3 h-3" /> : <Sparkles className="w-3 h-3 text-amber-accent" />}
-      {copied ? 'Copied JSON!' : 'Copy JSON'}
-    </button>
-  );
-}
 
 function SectionFormContent({
   section,
@@ -173,9 +121,6 @@ export function SectionFormPanel() {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          {/* Copy JSON for AI */}
-          <SectionJsonButton section={section} />
-
           {/* View toggle: Form / JSON */}
           <div
             className="inline-flex p-0.5 bg-warm-off-white border border-border-hairline rounded-lg"
