@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Download, FileCode2, LayoutTemplate, Redo2, Undo2 } from 'lucide-react'
+import { ArrowLeft, Download, FileCode2, FileDown, LayoutTemplate, Redo2, Undo2 } from 'lucide-react'
 import { downloadJson, downloadText, safeFileName } from '../../lib/download'
 import { generateLatex } from '../../model/latex'
 import { PATHS } from '../../lib/routes'
@@ -104,6 +104,18 @@ export function EditorTopBar({ resumeId }: { resumeId: string }) {
         <FileCode2 className="h-3.5 w-3.5" />
         Download LaTeX
       </button>
+
+      <span title="PDF export coming soon">
+        <button
+          type="button"
+          disabled
+          aria-disabled="true"
+          className="inline-flex cursor-not-allowed items-center gap-1.5 rounded border border-border-hairline bg-warm-off-white px-2.5 py-1.5 text-xs font-medium text-secondary-text opacity-60"
+        >
+          <FileDown className="h-3.5 w-3.5" />
+          Download PDF
+        </button>
+      </span>
 
     </header>
   )
