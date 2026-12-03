@@ -41,10 +41,15 @@ def _local_engine() -> str | None:
 
 
 def _docker_available() -> bool:
-    return bool(getattr(settings, "LATEX_USE_DOCKER", False)) and shutil.which("docker") is not None
+    return (
+        bool(getattr(settings, "LATEX_USE_DOCKER", False))
+        and shutil.which("docker") is not None
+    )
 
 
-def _run_command(cmd: list[str], *, cwd: Path, timeout: int) -> subprocess.CompletedProcess[str]:
+def _run_command(
+    cmd: list[str], *, cwd: Path, timeout: int
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         cmd,
         cwd=str(cwd),
@@ -64,7 +69,9 @@ def _run_command(cmd: list[str], *, cwd: Path, timeout: int) -> subprocess.Compl
 
 def compile_latex_to_pdf(latex_source: str) -> CompilationResult:
     if not isinstance(latex_source, str) or not latex_source.strip():
-        raise LatexCompilationError("Resume content produced empty LaTeX.", status_code=400)
+        raise LatexCompilationError(
+            "Resume content produced empty LaTeX.", status_code=400
+        )
 
     timeout = _compiler_timeout()
     local_engine = _local_engine()
@@ -74,7 +81,8 @@ def compile_latex_to_pdf(latex_source: str) -> CompilationResult:
     if local_engine is None and not _docker_available():
         raise LatexCompilationError(
             "PDF compilation is unavailable because no LaTeX compiler is configured. "
-            "Install pdflatex/xelatex or enable LATEX_USE_DOCKER with a TeX Live image.",
+            "Install pdflatex/xelatex or enable LATEX_USE_DOCKER "
+            "with a TeX Live image.",
             status_code=503,
         )
 
@@ -99,7 +107,8 @@ def compile_latex_to_pdf(latex_source: str) -> CompilationResult:
                 proc = _run_command(cmd, cwd=workdir, timeout=timeout)
             except subprocess.TimeoutExpired as exc:
                 raise LatexCompilationError(
-                    "PDF compilation timed out. Please try again with a simpler resume.",
+                    "PDF compilation timed out. Please try again with a "
+                    "simpler resume.",
                     status_code=504,
                 ) from exc
         else:
@@ -135,14 +144,16 @@ def compile_latex_to_pdf(latex_source: str) -> CompilationResult:
                 proc = _run_command(cmd, cwd=workdir, timeout=timeout)
             except subprocess.TimeoutExpired as exc:
                 raise LatexCompilationError(
-                    "PDF compilation timed out. Please try again with a simpler resume.",
+                    "PDF compilation timed out. Please try again with a "
+                    "simpler resume.",
                     status_code=504,
                 ) from exc
 
         if proc.returncode != 0 or not pdf_path.exists():
             # Do not expose raw compiler output; it can include paths/content.
             raise LatexCompilationError(
-                "Could not compile this resume to PDF. Check for unsupported content or template issues.",
+                "Could not compile this resume to PDF. Check for unsupported "
+                "content or template issues.",
                 status_code=422,
             )
 

@@ -4,7 +4,11 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from app.modules.auth.dependencies import require_same_origin
 from app.modules.resumes.dependencies import CurrentUser, DatabaseSession
-from app.modules.resumes.export_service import content_disposition, export_resume_pdf, pdf_filename
+from app.modules.resumes.export_service import (
+    content_disposition,
+    export_resume_pdf,
+    pdf_filename,
+)
 from app.modules.resumes.latex_compiler import LatexCompilationError
 from app.modules.resumes.schemas import (
     ResumeCreate,
@@ -149,7 +153,11 @@ def export_resume_pdf_endpoint(
     except Exception as exc:
         # ResumeExportError and validation errors carry safe status/message.
         status_code = getattr(exc, "status_code", 422)
-        detail = str(exc) if getattr(exc, "status_code", None) else "Resume content is invalid and cannot be exported."
+        detail = (
+            str(exc)
+            if getattr(exc, "status_code", None)
+            else "Resume content is invalid and cannot be exported."
+        )
         raise HTTPException(status_code=status_code, detail=detail) from exc
 
     filename = pdf_filename(title)

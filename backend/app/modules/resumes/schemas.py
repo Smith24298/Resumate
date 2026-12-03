@@ -145,8 +145,16 @@ class ResumeExportRequest(BaseModel):
 
     @model_validator(mode="after")
     def validate_payload(self):
-        if self.model_fields_set and "content" in self.model_fields_set and self.content is None:
+        if (
+            self.model_fields_set
+            and "content" in self.model_fields_set
+            and self.content is None
+        ):
             raise ValueError("Content cannot be null.")
-        if self.model_fields_set and "title" in self.model_fields_set and self.title is None:
+        if (
+            self.model_fields_set
+            and "title" in self.model_fields_set
+            and self.title is None
+        ):
             raise ValueError("Title cannot be null.")
         return self
