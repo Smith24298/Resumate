@@ -112,3 +112,41 @@ class ResumeResponse(ResumeBase):
     user_id: UUID
     created_at: datetime
     updated_at: datetime
+
+
+class ResumeExportRequest(BaseModel):
+    """Optional unsaved editor state for PDF export."""
+
+    title: str | None = Field(default=None, min_length=1, max_length=255)
+    content: dict[str, Any] | None = None
+
+    @field_validator("title")
+    @classmethod
+    def validate_title(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        value = value.strip()
+        if not value:
+            raise ValueError("Title cannot be empty or whitespace.")
+        return value
+
+    @field_validator("content")
+    @classmethod
+    def validate_content(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
+        if value is None:
+            return value
+        if not value:
+            raise ValueError("Content cannot be empty.")
+        try:
+            json.dumps(value, allow_nan=False)
+        except (TypeError, ValueError):
+            raise ValueError("Content must contain valid JSON data.")
+        return value
+
+    @model_validator(mode="after")
+    def validate_payload(self):
+        if self.model_fields_set and "content" in self.model_fields_set and self.content is None:
+            raise ValueError("Content cannot be null.")
+        if self.model_fields_set and "title" in self.model_fields_set and self.title is None:
+            raise ValueError("Title cannot be null.")
+        return self

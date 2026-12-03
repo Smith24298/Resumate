@@ -86,3 +86,15 @@ For every API change:
 3. Document request and response shapes.
 4. Update the frontend typed API function.
 5. Add integration and E2E coverage where applicable.
+
+## PDF Export (Phase 1)
+
+`POST /api/v1/resumes/{resume_id}/export/pdf`
+
+- **Auth**: requires authenticated user (access cookie).
+- **CSRF/same-origin**: required (`Origin` must match request origin when present).
+- **Ownership**: resume is resolved through ownership-scoped service; missing/other-user returns `404`.
+- **Body** (optional): `{ "title"?: string, "content"?: ResumeDocument }`. When provided, `content` is validated and used for export (supports unsaved editor state). When omitted, latest persisted `resume.content` is exported.
+- **Success**: `200` with `Content-Type: application/pdf`, `Content-Disposition: attachment; filename="...pdf"`, body is real PDF bytes (`%PDF`).
+- **Errors**: `400/422` invalid document, `422` compilation failure, `504` timeout, `503` compiler unavailable, `401` unauthenticated, `403` bad origin.
+- **Security**: no user-submitted LaTeX; LaTeX generated from validated structured data only; compilation runs in isolated temp dir via argument-list subprocess; Docker mode uses `--network none` and resource limits; temp files cleaned up; compiler diagnostics/paths not returned.

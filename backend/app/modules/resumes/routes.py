@@ -4,8 +4,11 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from app.modules.auth.dependencies import require_same_origin
 from app.modules.resumes.dependencies import CurrentUser, DatabaseSession
+from app.modules.resumes.export_service import content_disposition, export_resume_pdf, pdf_filename
+from app.modules.resumes.latex_compiler import LatexCompilationError
 from app.modules.resumes.schemas import (
     ResumeCreate,
+    ResumeExportRequest,
     ResumeResponse,
     ResumeUpdate,
 )
@@ -114,3 +117,44 @@ def delete_resume_endpoint(
         _raise_resume_not_found(exc)
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/{resume_id}/export/pdf",
+    dependencies=[Depends(require_same_origin)],
+)
+def export_resume_pdf_endpoint(
+    resume_id: UUID,
+    db: DatabaseSession,
+    current_user: CurrentUser,
+    payload: ResumeExportRequest | None = None,
+) -> Response:
+    try:
+        resume = get_resume(db, resume_id, current_user.id)
+    except ResumeAccessError as exc:
+        _raise_resume_not_found(exc)
+
+    content = resume.content
+    title = resume.title
+    if payload is not None and payload.content is not None:
+        # Export unsaved editor state only after validating it; never trust raw input.
+        content = payload.content
+        if payload.title is not None:
+            title = payload.title
+
+    try:
+        result = export_resume_pdf(content)
+    except LatexCompilationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    except Exception as exc:
+        # ResumeExportError and validation errors carry safe status/message.
+        status_code = getattr(exc, "status_code", 422)
+        detail = str(exc) if getattr(exc, "status_code", None) else "Resume content is invalid and cannot be exported."
+        raise HTTPException(status_code=status_code, detail=detail) from exc
+
+    filename = pdf_filename(title)
+    return Response(
+        content=result.pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": content_disposition(filename)},
+    )

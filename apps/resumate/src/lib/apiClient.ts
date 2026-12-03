@@ -36,6 +36,10 @@ type ApiRequestOptions = {
   signal?: AbortSignal
 }
 
+type ApiBlobRequestOptions = ApiRequestOptions & {
+  accept?: string
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
@@ -140,4 +144,61 @@ export async function apiRequest<T>(
   }
 
   return body as T
+}
+
+function filenameFromContentDisposition(value: string | null): string | null {
+  if (!value) return null
+  const utf8 = value.match(/filename\*=UTF-8''([^;]+)/i)
+  if (utf8?.[1]) {
+    try {
+      return decodeURIComponent(utf8[1].replace(/["']/g, ''))
+    } catch {
+      return utf8[1].replace(/["']/g, '')
+    }
+  }
+  const plain = value.match(/filename="?([^";]+)"?/i)
+  return plain?.[1] ?? null
+}
+
+export async function apiRequestBlob(
+  path: string,
+  options: ApiBlobRequestOptions = {},
+): Promise<{ blob: Blob; filename: string | null; response: Response }> {
+  const hasBody = options.body !== undefined
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method: options.method ?? 'GET',
+      credentials: 'include',
+      headers: {
+        Accept: options.accept ?? 'application/octet-stream',
+        ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: hasBody ? JSON.stringify(options.body) : undefined,
+      signal: options.signal,
+    })
+  } catch (cause) {
+    throw new ApiError(
+      'Unable to reach the server. Check your connection and try again.',
+      0,
+      cause,
+    )
+  }
+
+  if (!response.ok) {
+    const body = await readBody(response)
+    const detail = isRecord(body) ? body.detail : body
+    if (response.status === 422) {
+      const validation = parseValidationDetail(detail)
+      throw new ApiError(validation.message, response.status, detail, validation.fieldErrors)
+    }
+    throw new ApiError(messageFromDetail(detail), response.status, detail)
+  }
+
+  const blob = await response.blob()
+  return {
+    blob,
+    filename: filenameFromContentDisposition(response.headers.get('Content-Disposition')),
+    response,
+  }
 }

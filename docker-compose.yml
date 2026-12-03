@@ -36,6 +36,21 @@ services:
       timeout: 5s
       retries: 5
 
+  latex:
+    image: texlive/texlive:latest
+    container_name: resumate-latex
+    restart: unless-stopped
+    # Kept running so the image is available locally for Docker-based compilation.
+    # The backend does not exec into this container; it runs ephemeral `docker run`
+    # compilations using LATEX_DOCKER_IMAGE when LATEX_USE_DOCKER=true.
+    command: ["sleep", "infinity"]
+    healthcheck:
+      test: ["CMD", "pdflatex", "--version"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
 volumes:
   postgres_data:
   redis_data:

@@ -382,7 +382,7 @@ test('manages multiple resumes and saves a new section through the editor', asyn
   await page.getByRole('button', { name: 'Export JSON' }).click()
   const download = await exportPromise
   expect(download.suggestedFilename()).toMatch(/second-resume.*\.json$/i)
-  await expect(page.getByRole('button', { name: 'Download PDF' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Download PDF' })).toBeEnabled()
 
   await page.getByRole('link', { name: 'Back to dashboard' }).click()
   await expect(page.getByRole('link', { name: 'Open Alex Morgan - Resume' })).toBeVisible()
@@ -462,4 +462,55 @@ test('syncs section JSON with the form and keeps the last valid document on erro
   ) as { data: Record<string, unknown>; [key: string]: unknown }
   expect(reloaded.data.fullName).toBe('JSON Sync Name')
   expect(reloaded.customSectionField).toBe('preserved through save')
+})
+
+
+test('exports a real PDF for classic and modern templates', async ({ page }) => {
+  test.setTimeout(180_000)
+  await registerUser(page, 'PDF Tester', uniqueEmail())
+
+  await page.getByRole('button', { name: /Start with sample/ }).click()
+  await expect(page).toHaveURL(/\/resume\//)
+  await page.getByRole('button', { name: 'Jane Doe, Personal Info' }).click()
+  await page.getByLabel('Full name').fill('PDF Export Person')
+
+  const exportClassic = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download PDF' }).click()
+  const classicDownload = await exportClassic
+  expect(classicDownload.suggestedFilename()).toMatch(/\.pdf$/i)
+  const classicPath = await classicDownload.path()
+  expect(classicPath).toBeTruthy()
+  const fs = await import('node:fs/promises')
+  const classicBytes = await fs.readFile(classicPath!)
+  expect(classicBytes.subarray(0, 4).toString()).toBe('%PDF')
+  expect(classicBytes.length).toBeGreaterThan(1000)
+
+  await page.getByRole('button', { name: 'modern' }).click()
+  const exportModern = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download PDF' }).click()
+  const modernDownload = await exportModern
+  const modernPath = await modernDownload.path()
+  const modernBytes = await fs.readFile(modernPath!)
+  expect(modernBytes.subarray(0, 4).toString()).toBe('%PDF')
+  expect(modernBytes.length).toBeGreaterThan(1000)
+  expect(Buffer.compare(classicBytes, modernBytes)).not.toBe(0)
+})
+
+test('PDF export endpoint rejects unauthenticated and cross-user access', async ({ page }) => {
+  await registerUser(page, 'Owner', uniqueEmail())
+  await page.getByRole('button', { name: /Start with sample/ }).click()
+  await expect(page).toHaveURL(/\/resume\//)
+  const resumeId = page.url().split('/').pop()!
+
+  await page.context().clearCookies()
+  const unauth = await page.request.post(`http://127.0.0.1:8000/api/v1/resumes/${resumeId}/export/pdf`, {
+    headers: { origin: 'http://127.0.0.1:4173' },
+  })
+  expect(unauth.status()).toBe(401)
+
+  await registerUser(page, 'Other', uniqueEmail())
+  const forbidden = await page.request.post(`http://127.0.0.1:8000/api/v1/resumes/${resumeId}/export/pdf`, {
+    headers: { origin: 'http://127.0.0.1:4173' },
+  })
+  expect(forbidden.status()).toBe(404)
 })
