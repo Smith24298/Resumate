@@ -9,14 +9,23 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 SAFE_HREF_RE = re.compile(r"^(https?:\/\/|mailto:)", re.I)
 HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
 def _is_safe_href(value: str) -> bool:
-    return bool(SAFE_HREF_RE.match(value.strip())) and not re.search(r"[\s{}]", value.strip())
+    return bool(SAFE_HREF_RE.match(value.strip())) and not re.search(
+        r"[\s{}]", value.strip()
+    )
 
 
 class SimpleMark(BaseModel):
@@ -47,7 +56,11 @@ class LinkMark(BaseModel):
     @classmethod
     def validate_attrs(cls, value: dict[str, Any]) -> dict[str, Any]:
         href = value.get("href")
-        if set(value.keys()) != {"href"} or not isinstance(href, str) or not _is_safe_href(href):
+        if (
+            set(value.keys()) != {"href"}
+            or not isinstance(href, str)
+            or not _is_safe_href(href)
+        ):
             raise ValueError("Link mark must have a safe href")
         return {"href": href.strip()}
 
@@ -61,26 +74,40 @@ class RichTextNode(BaseModel):
     text: str | None = None
     marks: list[Mark] | None = None
     attrs: dict[str, Any] | None = None
-    content: list["RichTextNode"] | None = None
+    content: list[RichTextNode] | None = None
 
     @field_validator("type")
     @classmethod
     def validate_type(cls, value: str) -> str:
-        allowed = {"doc", "paragraph", "text", "bulletList", "orderedList", "listItem", "hardBreak"}
+        allowed = {
+            "doc",
+            "paragraph",
+            "text",
+            "bulletList",
+            "orderedList",
+            "listItem",
+            "hardBreak",
+        }
         if value not in allowed:
             raise ValueError(f"Unsupported rich text node type: {value}")
         return value
 
     @model_validator(mode="after")
-    def validate_shape(self) -> "RichTextNode":
+    def validate_shape(self) -> RichTextNode:
         if self.type == "text" and not isinstance(self.text, str):
             raise ValueError("Text nodes require text")
-        if self.type == "hardBreak" and (self.text is not None or self.content is not None):
+        if self.type == "hardBreak" and (
+            self.text is not None or self.content is not None
+        ):
             raise ValueError("Hard breaks cannot have text or content")
         if self.type in {"doc", "bulletList", "orderedList"} and self.content is None:
             raise ValueError(f"{self.type} nodes require content")
-        if self.type not in {"text", "hardBreak", "orderedList"} and self.attrs is not None:
-            # keep attrs only where frontend schema allows; be permissive? frontend strict except orderedList attrs allowed.
+        if (
+            self.type not in {"text", "hardBreak", "orderedList"}
+            and self.attrs is not None
+        ):
+            # Keep attrs only where the frontend schema allows them; the frontend
+            # is strict except that orderedList attrs are allowed.
             pass
         return self
 
@@ -230,7 +257,9 @@ class GroupedSection(BaseSection):
         return v
 
 
-SectionModel = HeaderSection | RichTextSection | EntriesSection | BulletsSection | GroupedSection
+SectionModel = (
+    HeaderSection | RichTextSection | EntriesSection | BulletsSection | GroupedSection
+)
 
 
 class TemplateOptions(BaseModel):

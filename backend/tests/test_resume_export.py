@@ -1,8 +1,6 @@
-import io
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 import pytest
-from sqlalchemy import select
 
 import app.modules.auth.models  # noqa: F401
 import app.modules.resumes.models  # noqa: F401
@@ -11,9 +9,6 @@ from app.modules.resumes.document_validation import validate_resume_document
 from app.modules.resumes.export_service import export_resume_pdf, pdf_filename
 from app.modules.resumes.latex_compiler import LatexCompilationError
 from app.modules.resumes.latex_generator import escape_latex, generate_latex
-from app.modules.resumes.models import Resume
-from app.modules.users.models import User
-
 
 RESUMES_URL = "/api/v1/resumes/"
 
@@ -22,7 +17,10 @@ def sample_document(title: str = "My Resume", template: str = "classic") -> dict
     return {
         "schemaVersion": 1,
         "meta": {"title": title},
-        "template": {"id": template, "options": {"fontSize": 10, "margin": "normal", "accent": "#176F62"}},
+        "template": {
+            "id": template,
+            "options": {"fontSize": 10, "margin": "normal", "accent": "#176F62"},
+        },
         "sections": [
             {
                 "id": "hdr",
@@ -35,7 +33,13 @@ def sample_document(title: str = "My Resume", template: str = "classic") -> dict
                     "email": "jane@example.com",
                     "phone": "+1 555 000 1111",
                     "location": "Toronto, CA",
-                    "links": [{"id": "l1", "label": "GitHub", "url": "https://github.com/jane"}],
+                    "links": [
+                        {
+                            "id": "l1",
+                            "label": "GitHub",
+                            "url": "https://github.com/jane",
+                        }
+                    ],
                 },
             },
             {
@@ -52,7 +56,11 @@ def sample_document(title: str = "My Resume", template: str = "classic") -> dict
                                 "type": "paragraph",
                                 "content": [
                                     {"type": "text", "text": "Built "},
-                                    {"type": "text", "text": "reliable", "marks": [{"type": "bold"}]},
+                                    {
+                                        "type": "text",
+                                        "text": "reliable",
+                                        "marks": [{"type": "bold"}],
+                                    },
                                     {"type": "text", "text": " systems & APIs."},
                                 ],
                             }
@@ -73,7 +81,11 @@ def sample_document(title: str = "My Resume", template: str = "classic") -> dict
                             "title": "Engineer",
                             "subtitle": "Acme",
                             "location": "Remote",
-                            "dateRange": {"start": "2021", "end": None, "current": True},
+                            "dateRange": {
+                                "start": "2021",
+                                "end": None,
+                                "current": True,
+                            },
                             "body": {
                                 "type": "doc",
                                 "content": [
@@ -85,7 +97,15 @@ def sample_document(title: str = "My Resume", template: str = "classic") -> dict
                                                 "content": [
                                                     {
                                                         "type": "paragraph",
-                                                        "content": [{"type": "text", "text": "Improved latency 50%"}],
+                                                        "content": [
+                                                            {
+                                                                "type": "text",
+                                                                "text": (
+                                                                    "Improved "
+                                                                    "latency 50%"
+                                                                ),
+                                                            }
+                                                        ],
                                                     }
                                                 ],
                                             }
@@ -103,7 +123,15 @@ def sample_document(title: str = "My Resume", template: str = "classic") -> dict
                 "shape": "grouped",
                 "title": "Skills",
                 "visible": True,
-                "data": {"groups": [{"id": "g1", "label": "Languages", "values": ["Python", "TypeScript"]}]},
+                "data": {
+                    "groups": [
+                        {
+                            "id": "g1",
+                            "label": "Languages",
+                            "values": ["Python", "TypeScript"],
+                        }
+                    ]
+                },
             },
         ],
     }
@@ -113,14 +141,21 @@ def register_user(client, email=None):
     email = email or f"{uuid4().hex}@example.com"
     response = client.post(
         "/api/v1/auth/register",
-        json={"full_name": "Resume Test User", "email": email, "password": "StrongPassword123!"},
+        json={
+            "full_name": "Resume Test User",
+            "email": email,
+            "password": "StrongPassword123!",
+        },
     )
     assert response.status_code == 201
     return response
 
 
 def create_resume(client, content=None, title="My Resume"):
-    return client.post(RESUMES_URL, json={"title": title, "content": content or sample_document(title=title)})
+    return client.post(
+        RESUMES_URL,
+        json={"title": title, "content": content or sample_document(title=title)},
+    )
 
 
 class FakeCompile:
@@ -142,9 +177,9 @@ class FakeCompile:
 
 
 def test_escape_latex_handles_special_chars():
-    assert (
-        escape_latex("50% & $ # _ { } ~ ^ \\")
-        == r"50\% \& \$ \# \_ \{ \} \textasciitilde{} \textasciicircum{} \textbackslash{}"
+    assert escape_latex("50% & $ # _ { } ~ ^ \\") == (
+        r"50\% \& \$ \# \_ \{ \} "
+        r"\textasciitilde{} \textasciicircum{} \textbackslash{}"
     )
 
 
@@ -155,7 +190,11 @@ def test_generate_latex_supports_templates(template):
     latex = generate_latex(validated)
     assert r"\begin{document}" in latex
     assert "Jane Doe" in latex
-    assert "modern" in latex.lower() if template == "modern" else "classic" in latex.lower()
+    assert (
+        "modern" in latex.lower()
+        if template == "modern"
+        else "classic" in latex.lower()
+    )
 
 
 def test_generate_latex_escapes_special_chars_and_unicode():
@@ -198,7 +237,15 @@ def test_generate_latex_multipage_content():
                 "subtitle": "Co",
                 "location": "Remote",
                 "dateRange": {"start": "2020", "end": "2021", "current": False},
-                "body": {"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Did work " * 20}]}]},
+                "body": {
+                    "type": "doc",
+                    "content": [
+                        {
+                            "type": "paragraph",
+                            "content": [{"type": "text", "text": "Did work " * 20}],
+                        }
+                    ],
+                },
             }
         )
     latex = generate_latex(validate_resume_document(doc))
@@ -239,7 +286,9 @@ def test_export_pdf_rejects_cross_origin(client):
     register_user(client)
     created = create_resume(client)
     rid = created.json()["id"]
-    response = client.post(f"{RESUMES_URL}{rid}/export/pdf", headers={"origin": "https://evil.example"})
+    response = client.post(
+        f"{RESUMES_URL}{rid}/export/pdf", headers={"origin": "https://evil.example"}
+    )
     assert response.status_code == 403
 
 
@@ -285,6 +334,7 @@ def test_export_pdf_uses_unsaved_content(client, monkeypatch):
     def fake_export(content):
         captured["content"] = content
         from app.modules.resumes.latex_compiler import CompilationResult
+
         return CompilationResult(pdf_bytes=b"%PDF-1.4 unsaved", engine="fake")
 
     monkeypatch.setattr("app.modules.resumes.routes.export_resume_pdf", fake_export)
@@ -318,7 +368,9 @@ def test_export_pdf_compiler_failure_safe_error(client, monkeypatch):
     rid = created.json()["id"]
 
     def boom(_):
-        raise LatexCompilationError("Could not compile this resume to PDF.", status_code=422)
+        raise LatexCompilationError(
+            "Could not compile this resume to PDF.", status_code=422
+        )
 
     monkeypatch.setattr("app.modules.resumes.routes.export_resume_pdf", boom)
     response = client.post(f"{RESUMES_URL}{rid}/export/pdf")
