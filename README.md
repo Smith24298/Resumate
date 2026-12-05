@@ -7,11 +7,11 @@ AI-agent handoff guide\
 **Date:** 26 November 2026
 
 > **Current implementation status:** This document is a product blueprint. The
-> frontend currently implements only Phase 1: the public landing page, login,
-> registration, and authentication/session management. Dashboard, resume
-> management, resume editor, ATS analysis, PDF export, and profile management
-> are not yet in scope. A temporary `/session` placeholder exists only to check
-> authenticated routing and logout.
+> frontend currently implements the public landing page, login, registration,
+> authentication/session management, a protected resume dashboard and editor,
+> JSON import/export, and PDF export. ATS analysis, version history, sharing,
+> and profile management are not yet in scope. A temporary `/session` placeholder
+> exists only to check authenticated routing and logout.
 
 ------------------------------------------------------------------------
 

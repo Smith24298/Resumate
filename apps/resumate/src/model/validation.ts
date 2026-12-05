@@ -1,3 +1,5 @@
+// Field-level rules the Zod schema cannot express, plus the validity gate used
+// by JSON/PDF export. Messages are keyed by section id (or field path for forms).
 import {
   DocumentSchema,
   SectionSchema,

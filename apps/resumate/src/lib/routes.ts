@@ -1,7 +1,7 @@
 /** Browser-router paths used by the app. */
 export const PATHS = {
   landing: '/',
-  dashboard: '/',
+  dashboard: '/dashboard',
   login: '/login',
   register: '/register',
   session: '/session',
@@ -11,6 +11,7 @@ export const PATHS = {
 /** Backwards-compatible aliases for older auth components. */
 export const ROUTES = {
   landing: PATHS.landing,
+  dashboard: PATHS.dashboard,
   login: PATHS.login,
   register: PATHS.register,
   session: PATHS.session,
@@ -24,6 +25,7 @@ export function routeFromHash(hash: string): AppRoute {
   if (path === PATHS.login) return 'login'
   if (path === PATHS.register) return 'register'
   if (path === PATHS.session) return 'session'
+  if (path === PATHS.dashboard) return 'editor'
   if (path === '/editor' || path.startsWith('/editor/')) return 'editor'
   return 'landing'
 }

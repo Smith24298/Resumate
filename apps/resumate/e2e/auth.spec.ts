@@ -15,7 +15,12 @@ test('shows backend login errors and protects session routes', async ({ page }) 
   expect((await invalidResponse).status()).toBe(401)
   await expect(page.getByRole('alert')).toContainText('Invalid email or password')
 
-  for (const path of ['/', '/session', '/resume/00000000-0000-0000-0000-000000000001']) {
+  // The marketing landing page is public; the dashboard and editor are not.
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page).toHaveURL('/')
+
+  for (const path of ['/dashboard', '/session', '/resume/00000000-0000-0000-0000-000000000001']) {
     await page.goto(path)
     await expect(page).toHaveURL(/\/login$/)
     await expect(page.getByLabel('Email address')).toBeVisible()
@@ -179,6 +184,6 @@ test('restores, refreshes, and signs out a real cookie session', async ({
   )
   await page.getByRole('button', { name: 'Sign in' }).click()
   expect((await loginResponse).status()).toBe(200)
-  await expect(page).toHaveURL('/')
+  await expect(page).toHaveURL('/dashboard')
   await expect(page.getByRole('heading', { name: 'Your resumes' })).toBeVisible()
 })

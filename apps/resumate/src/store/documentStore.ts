@@ -1,3 +1,11 @@
+/**
+ * Canonical editor state and autosave queue.
+ *
+ * One Zustand store holds the loaded document, selection, undo/redo stacks and
+ * validation errors. `mutate()` updates the document and schedules a debounced
+ * save; `runSave()` serializes writes through `activeRepository` and coalesces
+ * the newest edit made while a save is in flight.
+ */
 import { create } from 'zustand';
 import { activeRepository } from '../data/activeRepository';
 import { cloneDocument, createBlankDocument, createSampleDocument } from '../data/seed';

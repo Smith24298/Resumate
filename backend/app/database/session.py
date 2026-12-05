@@ -1,3 +1,9 @@
+"""Process-wide SQLAlchemy engine and session factory.
+
+Routes obtain sessions through `database.dependencies.get_db`, not this module,
+so request scoping and cleanup stay in one place.
+"""
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 

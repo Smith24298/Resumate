@@ -1,3 +1,11 @@
+/**
+ * Canonical resume document schema (schemaVersion 1).
+ *
+ * Zod validates editor state and imports in the browser. The export pipeline
+ * validates the same shape with Pydantic before generating LaTeX. Resume CRUD
+ * routes only require a non-empty JSON object, so autosave can persist
+ * in-progress documents; full validity gates export instead.
+ */
 import { z } from 'zod';
 
 /** Only http, https and mailto links are allowed anywhere in the document. */

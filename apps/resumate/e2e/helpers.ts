@@ -25,6 +25,6 @@ export async function registerUser(
   )
   await page.getByRole('button', { name: 'Create account' }).click()
   expect((await responsePromise).status()).toBe(201)
-  await expect(page).toHaveURL('/')
+  await expect(page).toHaveURL('/dashboard')
   await expect(page.getByRole('heading', { name: 'Your resumes' })).toBeVisible()
 }

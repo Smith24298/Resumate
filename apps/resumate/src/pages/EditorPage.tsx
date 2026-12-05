@@ -1,3 +1,5 @@
+// Loads `/resume/:id` into the document store and gates navigation on autosave:
+// in-app route changes and `beforeunload` call `flushSave()` first.
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link, useBlocker, useParams } from 'react-router-dom'
 import { ArrowLeft, RotateCw } from 'lucide-react'

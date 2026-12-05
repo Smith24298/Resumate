@@ -1,3 +1,10 @@
+"""Cross-cutting auth dependencies.
+
+`require_same_origin` protects cookie-authenticated mutations.
+`get_current_user` decodes the access JWT from its HttpOnly cookie and resolves
+the database user. Inactive-account enforcement lives in the resume dependency.
+"""
+
 from urllib.parse import urlsplit
 from uuid import UUID
 

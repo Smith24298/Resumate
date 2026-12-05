@@ -1,3 +1,6 @@
+// Thin typed wrappers over auth/profile endpoints. Token handling is cookie-only:
+// callers never see or store JWTs. Auth routes opt out of the refresh interceptor
+// so a rejected login/registration is returned directly to the form.
 import { ApiError, apiRequest } from '../apiClient'
 import type {
   AuthUser,
@@ -11,6 +14,7 @@ export const authApi = {
     return apiRequest<AuthUser>('/auth/register', {
       method: 'POST',
       body: payload,
+      skipAuthRefresh: true,
     }).catch((error: unknown) => {
       if (error instanceof ApiError && error.status === 409) {
         throw new ApiError(error.message, error.status, error.detail, {
@@ -25,6 +29,7 @@ export const authApi = {
     return apiRequest<AuthUser>('/auth/login', {
       method: 'POST',
       body: payload,
+      skipAuthRefresh: true,
     })
   },
 
@@ -32,11 +37,10 @@ export const authApi = {
     return apiRequest<AuthUser>('/users/me')
   },
 
-  refresh(): Promise<AuthUser> {
-    return apiRequest<AuthUser>('/auth/refresh-token', { method: 'POST' })
-  },
-
   logout(): Promise<LogoutResponse> {
-    return apiRequest<LogoutResponse>('/auth/logout', { method: 'POST' })
+    return apiRequest<LogoutResponse>('/auth/logout', {
+      method: 'POST',
+      skipAuthRefresh: true,
+    })
   },
 }

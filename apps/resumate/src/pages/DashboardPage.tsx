@@ -1,3 +1,6 @@
+// Dashboard orchestrates repository reads and resume lifecycle actions
+// (create/import/duplicate/delete/export). Presentational cards and the toolbar
+// stay separate; this page owns loading, error and filtering state.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CircleUserRound, Plus, RotateCw } from 'lucide-react'

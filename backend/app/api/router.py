@@ -1,3 +1,9 @@
+"""Compose the versioned HTTP API from domain routers.
+
+`app.main` mounts this router under `settings.API_PREFIX` (`/api/v1`). Domain
+modules own their routes; this file only decides URL prefixes and tags.
+"""
+
 from fastapi import APIRouter
 
 # from app.modules.analysis.routes import router as analysis_router

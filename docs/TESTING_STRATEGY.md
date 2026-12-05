@@ -55,7 +55,7 @@ Current E2E coverage:
 5. Editor field names are accessible, Unicode and HTML-like text persist without becoming markup, and editor/dashboard layouts are checked at mobile, tablet, and desktop widths.
 6. A new section and its entry fields persist after reload.
 
-ATS analysis and PDF export are not registered backend routes. Profile editing and dark-mode persistence are not implemented.
+ATS analysis is not a registered backend route. PDF export is covered by the browser suite. Profile editing and dark-mode persistence are not implemented.
 
 ## Test environment
 

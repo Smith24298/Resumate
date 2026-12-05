@@ -1,3 +1,10 @@
+"""Environment-backed application settings.
+
+Deployment-specific values (database/Redis URLs, JWT secret, LaTeX engine) come
+from the environment or `.env`. Importing `settings` fails fast when a required
+value is missing.
+"""
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 

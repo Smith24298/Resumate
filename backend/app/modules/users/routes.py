@@ -1,3 +1,9 @@
+"""User profile routes.
+
+Only `GET /users/me` exists today. It reuses the access-cookie dependency and
+returns the public `UserResponse` shape.
+"""
+
 from fastapi import APIRouter, Depends
 
 from app.modules.auth.dependencies import get_current_user

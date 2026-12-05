@@ -1,3 +1,10 @@
+"""Authentication business logic.
+
+Passwords are hashed with Argon2 through `security.py`; access JWTs are minted
+in `tokens.py`; refresh tokens are random strings stored only as SHA-256 hashes.
+Rotation revokes the old row and detects reuse by revoking the whole family.
+"""
+
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid7
 

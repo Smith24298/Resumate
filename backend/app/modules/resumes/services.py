@@ -1,3 +1,10 @@
+"""Ownership-scoped resume persistence.
+
+Routes pass the authenticated user id; these helpers query and mutate only rows
+owned by that user. Commit boundaries live here so route handlers stay
+HTTP-focused.
+"""
+
 from uuid import UUID
 
 from sqlalchemy import select

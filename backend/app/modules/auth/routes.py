@@ -1,3 +1,10 @@
+"""Authentication HTTP routes.
+
+Successful register/login/refresh write two HttpOnly cookies: a short-lived
+`access_token` JWT and a rotating `refresh_token`. Raw tokens never appear in
+the JSON response body; the browser receives only `UserResponse`.
+"""
+
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 

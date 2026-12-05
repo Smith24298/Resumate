@@ -1,6 +1,6 @@
+// Typed resume endpoints. The Axios response interceptor refreshes an expired
+// access cookie once and retries, so these wrappers stay a direct map of routes.
 import { ApiError, apiRequest, apiRequestBlob } from '../apiClient'
-import { refreshSessionOnce } from '../auth/session'
-import { announceSessionExpired } from '../auth/sessionEvents'
 
 /** Mirrors the backend `ResumeResponse` schema. */
 export interface ResumeRecord {
@@ -19,64 +19,31 @@ export interface ResumeCreatePayload {
 
 export type ResumeUpdatePayload = Partial<ResumeCreatePayload>
 
-type RequestOptions = {
-  method?: 'POST' | 'PATCH' | 'DELETE'
-  body?: unknown
-}
-
-function isUnauthorized(error: unknown): boolean {
-  return error instanceof ApiError && error.status === 401
-}
-
-/**
- * Resume routes require the access cookie. If it has expired, use the shared
- * one-shot refresh and retry; a failed refresh ends the frontend session.
- */
-async function requestWithRefresh<T>(
-  path: string,
-  options: RequestOptions = {},
-): Promise<T> {
-  try {
-    return await apiRequest<T>(path, options)
-  } catch (error) {
-    if (!isUnauthorized(error)) throw error
-
-    try {
-      await refreshSessionOnce()
-    } catch {
-      announceSessionExpired()
-      throw error
-    }
-
-    return apiRequest<T>(path, options)
-  }
-}
-
 export const resumeApi = {
   list(): Promise<ResumeRecord[]> {
-    return requestWithRefresh<ResumeRecord[]>('/resumes/')
+    return apiRequest<ResumeRecord[]>('/resumes/')
   },
 
   get(id: string): Promise<ResumeRecord> {
-    return requestWithRefresh<ResumeRecord>(`/resumes/${encodeURIComponent(id)}`)
+    return apiRequest<ResumeRecord>(`/resumes/${encodeURIComponent(id)}`)
   },
 
   create(payload: ResumeCreatePayload): Promise<ResumeRecord> {
-    return requestWithRefresh<ResumeRecord>('/resumes/', {
+    return apiRequest<ResumeRecord>('/resumes/', {
       method: 'POST',
       body: payload,
     })
   },
 
   update(id: string, payload: ResumeUpdatePayload): Promise<ResumeRecord> {
-    return requestWithRefresh<ResumeRecord>(`/resumes/${encodeURIComponent(id)}`, {
+    return apiRequest<ResumeRecord>(`/resumes/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: payload,
     })
   },
 
   remove(id: string): Promise<void> {
-    return requestWithRefresh<void>(`/resumes/${encodeURIComponent(id)}`, {
+    return apiRequest<void>(`/resumes/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     })
   },
@@ -85,26 +52,11 @@ export const resumeApi = {
     id: string,
     payload?: { title?: string; content?: Record<string, unknown> },
   ): Promise<{ blob: Blob; filename: string | null }> {
-    const path = `/resumes/${encodeURIComponent(id)}/export/pdf`
-    const options = {
-      method: 'POST' as const,
+    return apiRequestBlob(`/resumes/${encodeURIComponent(id)}/export/pdf`, {
+      method: 'POST',
       accept: 'application/pdf',
       ...(payload ? { body: payload } : {}),
-    }
-    try {
-      const result = await apiRequestBlob(path, options)
-      return { blob: result.blob, filename: result.filename }
-    } catch (error) {
-      if (!isUnauthorized(error)) throw error
-      try {
-        await refreshSessionOnce()
-      } catch {
-        announceSessionExpired()
-        throw error
-      }
-      const result = await apiRequestBlob(path, options)
-      return { blob: result.blob, filename: result.filename }
-    }
+    })
   },
 }
 

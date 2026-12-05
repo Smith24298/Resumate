@@ -6,7 +6,7 @@ Base prefix observed: `/api/v1`
 
 ## Current frontend integration
 
-The frontend consumes authentication, `/users/me`, and resume CRUD. Analysis and PDF export are not currently exposed by the backend router.
+The frontend consumes authentication, `/users/me`, resume CRUD, and PDF export. Job analysis is not currently exposed by the backend router.
 
 ## Authentication and profile routes observed
 
@@ -69,13 +69,12 @@ accepted.
 
 Response shape: `{ id, user_id, title, content, created_at, updated_at }`.
 
-## Job analysis and PDF export
+## Job analysis
 
-Neither job analysis nor PDF export is currently available over HTTP. The
-analysis router is not included by `app/api/router.py`, and
-`app/modules/resumes/routes.py` does not define a PDF route. Do not rely on
-their schemas or internal module code as a published API contract until routes
-are registered and covered by tests.
+Job analysis is not currently available over HTTP. The analysis router is not
+included by `app/api/router.py`. Do not rely on its schemas or internal module
+code as a published API contract until routes are registered and covered by
+tests. PDF export is registered and documented below.
 
 ## Contract change process
 

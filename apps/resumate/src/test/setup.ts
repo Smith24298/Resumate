@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach } from 'vitest'
+import { resetHttpAdapter } from './httpMock'
 
 class ResizeObserverStub {
   observe() {}
@@ -32,6 +33,7 @@ if (!window.matchMedia) {
 }
 
 afterEach(() => {
+  resetHttpAdapter()
   cleanup()
   window.localStorage.clear()
 })

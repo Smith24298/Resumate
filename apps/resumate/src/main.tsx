@@ -1,3 +1,5 @@
+// Provider order: auth restores the session first, the repository supplies data
+// access to both React and the Zustand autosave store, and toasts back feedback.
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource/inter/latin-400.css'

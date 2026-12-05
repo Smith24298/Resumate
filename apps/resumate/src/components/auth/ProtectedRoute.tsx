@@ -1,3 +1,5 @@
+// Route guard: waits for session restore, then redirects unauthenticated users
+// to /login with a notice.
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'

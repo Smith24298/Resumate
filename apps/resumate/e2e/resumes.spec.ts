@@ -207,7 +207,7 @@ test('preserves pending edits when navigation happens before autosave', async ({
     .fill(updatedName)
   await page.getByRole('link', { name: 'Back to dashboard' }).click()
   expect((await saveResponse).status()).toBe(200)
-  await expect(page).toHaveURL('/')
+  await expect(page).toHaveURL('/dashboard')
 
   await page.getByRole('link', { name: 'Open Alex Morgan - Resume' }).click()
   await expect(
@@ -471,8 +471,8 @@ test('exports a real PDF for classic and modern templates', async ({ page }) => 
 
   await page.getByRole('button', { name: /Start with sample/ }).click()
   await expect(page).toHaveURL(/\/resume\//)
-  await page.getByRole('button', { name: 'Jane Doe, Personal Info' }).click()
-  await page.getByLabel('Full name').fill('PDF Export Person')
+  await page.getByRole('button', { name: 'Select Personal Info section' }).click()
+  await page.getByLabel('Full name').filter({ visible: true }).fill('PDF Export Person')
 
   const exportClassic = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download PDF' }).click()
@@ -503,14 +503,16 @@ test('PDF export endpoint rejects unauthenticated and cross-user access', async 
   const resumeId = page.url().split('/').pop()!
 
   await page.context().clearCookies()
-  const unauth = await page.request.post(`http://127.0.0.1:8000/api/v1/resumes/${resumeId}/export/pdf`, {
-    headers: { origin: 'http://127.0.0.1:4173' },
-  })
+  const unauth = await page.request.post(
+    `${WEB_ORIGIN}/api/v1/resumes/${resumeId}/export/pdf`,
+    { headers: { origin: WEB_ORIGIN } },
+  )
   expect(unauth.status()).toBe(401)
 
   await registerUser(page, 'Other', uniqueEmail())
-  const forbidden = await page.request.post(`http://127.0.0.1:8000/api/v1/resumes/${resumeId}/export/pdf`, {
-    headers: { origin: 'http://127.0.0.1:4173' },
-  })
+  const forbidden = await page.request.post(
+    `${WEB_ORIGIN}/api/v1/resumes/${resumeId}/export/pdf`,
+    { headers: { origin: WEB_ORIGIN } },
+  )
   expect(forbidden.status()).toBe(404)
 })

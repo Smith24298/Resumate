@@ -1,3 +1,9 @@
+"""Celery application bound to Redis.
+
+No tasks are registered yet; queue-backed work is future scope. Request paths do
+not import this module.
+"""
+
 from celery import Celery
 
 from app.core.config import settings

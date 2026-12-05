@@ -1,3 +1,6 @@
+// Editor chrome: title, save indicator, undo/redo, template switch, and JSON /
+// PDF export. PDF export sends validated unsaved state so the file matches what
+// the user currently sees.
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Download, FileDown, LayoutTemplate, Loader2, Redo2, Undo2 } from 'lucide-react'

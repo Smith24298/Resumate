@@ -1,3 +1,11 @@
+"""Resume CRUD and PDF export HTTP routes.
+
+Every route resolves an owned resume through `services.py`; a missing or foreign
+resume is reported as 404 so existence does not leak. Mutations require the
+same-origin guard. Export may accept unsaved editor state but never trusts
+client-supplied LaTeX.
+"""
+
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
