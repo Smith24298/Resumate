@@ -9,9 +9,12 @@ AI-agent handoff guide\
 > **Current implementation status:** This document is a product blueprint. The
 > frontend currently implements the public landing page, login, registration,
 > authentication/session management, a protected resume dashboard and editor,
-> JSON import/export, and PDF export. ATS analysis, version history, sharing,
-> and profile management are not yet in scope. A temporary `/session` placeholder
-> exists only to check authenticated routing and logout.
+> JSON import/export, three database-backed templates, PDF export, and a
+> protected profile page with name editing, persisted light/dark/system
+> appearance preferences, and direct password change. ATS analysis, version
+> history, sharing, and email-based password reset are not yet in scope. The
+> `/session` page is a real authenticated session-management view for checking
+> routing, refresh, and logout.
 
 ------------------------------------------------------------------------
 

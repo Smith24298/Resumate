@@ -48,12 +48,12 @@ test('persists resume create, rename, autosave, reload, and delete through the b
       response.request().method() === 'PATCH' &&
       (response.request().postData() ?? '').includes('"template"'),
   )
-  await page.getByRole('button', { name: 'modern', exact: true }).click()
+  const templateGroup = page.getByRole('group', { name: 'Template' })
+  await templateGroup.getByRole('button', { name: 'Technical' }).click()
   expect((await templateResponse).status()).toBe(200)
-  await expect(page.getByRole('button', { name: 'modern', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
+  await expect(
+    templateGroup.getByRole('button', { name: 'Technical' }),
+  ).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('header [role="status"]')).not.toContainText(
     'Not saved yet',
   )
@@ -62,16 +62,17 @@ test('persists resume create, rename, autosave, reload, and delete through the b
   await expect(
     page.getByRole('button', { name: 'Rename E2E Backend Resume' }),
   ).toBeVisible()
-  await expect(page.getByRole('button', { name: 'modern', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
+  await expect(
+    page
+      .getByRole('group', { name: 'Template' })
+      .getByRole('button', { name: 'Technical' }),
+  ).toHaveAttribute('aria-pressed', 'true')
 
   await page.getByRole('link', { name: 'Back to dashboard' }).click()
   await expect(
     page.getByRole('link', { name: 'Open E2E Backend Resume' }),
   ).toBeVisible()
-  await expect(page.getByText('modern', { exact: true })).toBeVisible()
+  await expect(page.getByText('technical', { exact: true })).toBeVisible()
 
   const deleteResponse = page.waitForResponse(
     (response) =>
@@ -465,7 +466,7 @@ test('syncs section JSON with the form and keeps the last valid document on erro
 })
 
 
-test('exports a real PDF for classic and modern templates', async ({ page }) => {
+test('exports a real PDF for professional and technical templates', async ({ page }) => {
   test.setTimeout(180_000)
   await registerUser(page, 'PDF Tester', uniqueEmail())
 
@@ -485,7 +486,10 @@ test('exports a real PDF for classic and modern templates', async ({ page }) => 
   expect(classicBytes.subarray(0, 4).toString()).toBe('%PDF')
   expect(classicBytes.length).toBeGreaterThan(1000)
 
-  await page.getByRole('button', { name: 'modern' }).click()
+  await page
+    .getByRole('group', { name: 'Template' })
+    .getByRole('button', { name: 'Technical' })
+    .click()
   const exportModern = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download PDF' }).click()
   const modernDownload = await exportModern

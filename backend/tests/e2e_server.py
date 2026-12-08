@@ -10,10 +10,12 @@ from sqlalchemy.engine import make_url
 
 import app.modules.auth.models  # noqa: F401
 import app.modules.resumes.models  # noqa: F401
+import app.modules.templates.models  # noqa: F401
 import app.modules.users.models  # noqa: F401
 from app.core.config import settings
 from app.database.base import Base
-from app.database.session import engine
+from app.database.session import SessionLocal, engine
+from app.modules.templates.services import seed_default_templates
 
 
 def main() -> None:
@@ -26,6 +28,9 @@ def main() -> None:
 
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
+
+    with SessionLocal() as db:
+        seed_default_templates(db)
 
     uvicorn.run(
         "app.main:app",

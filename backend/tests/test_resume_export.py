@@ -183,7 +183,7 @@ def test_escape_latex_handles_special_chars():
     )
 
 
-@pytest.mark.parametrize("template", ["classic", "modern"])
+@pytest.mark.parametrize("template", ["classic", "modern", "technical"])
 def test_generate_latex_supports_templates(template):
     doc = sample_document(template=template)
     validated = validate_resume_document(doc)
@@ -192,7 +192,7 @@ def test_generate_latex_supports_templates(template):
     assert "Jane Doe" in latex
     assert (
         "modern" in latex.lower()
-        if template == "modern"
+        if template in {"modern", "technical"}
         else "classic" in latex.lower()
     )
 

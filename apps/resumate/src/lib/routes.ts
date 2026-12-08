@@ -5,6 +5,7 @@ export const PATHS = {
   login: '/login',
   register: '/register',
   session: '/session',
+  profile: '/profile',
   resume: (id: string) => `/resume/${encodeURIComponent(id)}`,
 } as const
 
@@ -15,6 +16,7 @@ export const ROUTES = {
   login: PATHS.login,
   register: PATHS.register,
   session: PATHS.session,
+  profile: PATHS.profile,
   editor: PATHS.dashboard,
 } as const
 
@@ -25,6 +27,7 @@ export function routeFromHash(hash: string): AppRoute {
   if (path === PATHS.login) return 'login'
   if (path === PATHS.register) return 'register'
   if (path === PATHS.session) return 'session'
+  if (path === PATHS.profile) return 'profile'
   if (path === PATHS.dashboard) return 'editor'
   if (path === '/editor' || path.startsWith('/editor/')) return 'editor'
   return 'landing'

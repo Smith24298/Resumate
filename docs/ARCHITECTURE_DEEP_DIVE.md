@@ -65,8 +65,9 @@ backend/app/
   database/session.py      Engine + SessionLocal
   database/dependencies.py get_db request dependency
   modules/auth/            Cookies, JWT access tokens, refresh rotation, guards
-  modules/users/           User model, GET /users/me
-  modules/resumes/         Resume model, CRUD, export pipeline
+  modules/users/           User + preferences models, profile/preferences/password routes
+  modules/templates/       Template registry model, idempotent seed, public list route
+  modules/resumes/         Resume model, CRUD, canonical validation, export pipeline
 backend/migrations/        Alembic history
 backend/tests/             Pytest unit/integration/E2E server tests
 ```
@@ -77,16 +78,19 @@ backend/tests/             Pytest unit/integration/E2E server tests
 apps/resumate/src/
   main.tsx                 Provider composition and React root
   router.tsx               Route table
-  context/                 AuthProvider and auth context types
+  context/                 AuthProvider, ThemeProvider, and context types
   components/auth/         ProtectedRoute
   lib/apiClient.ts         Axios instance, 401 refresh/retry, ApiError, blob download
   lib/auth/                Auth API, shared refresh, session hint, session events
+  lib/users/               Typed profile, password, preferences wrappers
+  lib/templates/           Typed template registry wrapper
+  lib/theme/               Theme cache and DOM application helpers
   lib/resumes/api.ts       Typed resume endpoint wrappers
   data/                    Repository contract, API implementation, active singleton
   model/                   Zod schema, migration, validation, LaTeX preview, samples
   store/documentStore.ts   Zustand editor state, undo/redo, debounced autosave
-  pages/                   Dashboard, editor, auth pages, session check
-  components/              Layout, editor, forms, preview, dashboard, UI primitives
+  pages/                   Dashboard, editor, profile, session, auth pages
+  components/              Layout, editor, forms, preview, account, dashboard, UI primitives
 apps/resumate/e2e/         Playwright browser journeys
 ```
 
@@ -142,6 +146,11 @@ Conventions visible in the code:
 | `POST` | `/api/v1/auth/refresh-token` | Rotate refresh token, set new cookies |
 | `POST` | `/api/v1/auth/logout` | Revoke token family and delete cookies |
 | `GET` | `/api/v1/users/me` | Return the current user |
+| `PATCH` | `/api/v1/users/me` | Update the editable profile (`full_name`) |
+| `POST` | `/api/v1/users/me/change-password` | Rehash password and revoke refresh tokens |
+| `GET` | `/api/v1/users/me/preferences` | Read the appearance preference |
+| `PATCH` | `/api/v1/users/me/preferences` | Persist the appearance preference |
+| `GET` | `/api/v1/templates/` | List active resume templates |
 
 `services.register_user` and `services.login_user`:
 
@@ -599,12 +608,15 @@ These are observed in the current source and worth tracking:
   them yet.
 - **No refresh-token cleanup job.** Expired/revoked rows remain until a future
   maintenance task replaces them.
-- **`is_active` is not checked at login or `/users/me`.** It is enforced by the
-  resume dependency; an inactive user can still authenticate and read their
-  profile.
-- **Profile editing does not exist.** Only `GET /users/me` is registered.
-- **Dark-mode persistence is not implemented** even though the guidelines call
-  for a coherent dark theme.
+- **`is_active` is not checked at login.** It is enforced by the resume
+  dependency and by the users profile/preferences/password routes, so an
+  inactive user can still authenticate but cannot use protected data routes.
+- **Profile editing, direct password change, and appearance preferences are
+  implemented** in `modules/users`. Email remains read-only, and no email-based
+  password reset exists.
+- **Templates are database-backed.** `modules/templates` seeds `minimal-ats`,
+  `professional`, and `technical` idempotently; the frontend maps slugs to React
+  components so no executable template code is stored in the database.
 - **Stale doc statements corrected in this pass:** older lines claiming PDF
   export was not registered have been updated. If other docs disagree with the
   source, prefer the source.

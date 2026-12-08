@@ -22,13 +22,13 @@ export function NewResumeDialog({ open, onClose, initialChoice }: NewResumeDialo
   const { showToast } = useToast()
   const navigate = useNavigate()
   const [choice, setChoice] = useState<Choice | null>(initialChoice ?? null)
-  const [title, setTitle] = useState('')
+  const [title, setTitle] = useState('untitled resume')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const reset = () => {
     setChoice(null)
-    setTitle('')
+    setTitle('untitled resume')
     setError(null)
   }
 

@@ -10,17 +10,20 @@ import '@fontsource/manrope/latin-700.css'
 import './index.css'
 import App from './App.tsx'
 import { AuthProvider } from './context/AuthProvider'
+import { ThemeProvider } from './context/ThemeProvider'
 import { RepositoryProvider } from './data/repositoryContext'
 import { ToastProvider } from './components/ui/ToastProvider'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AuthProvider>
-      <RepositoryProvider>
-        <ToastProvider>
-          <App />
-        </ToastProvider>
-      </RepositoryProvider>
+      <ThemeProvider>
+        <RepositoryProvider>
+          <ToastProvider>
+            <App />
+          </ToastProvider>
+        </RepositoryProvider>
+      </ThemeProvider>
     </AuthProvider>
   </StrictMode>,
 )

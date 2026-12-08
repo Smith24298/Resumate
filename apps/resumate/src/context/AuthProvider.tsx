@@ -139,6 +139,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return serverError
   }, [showNotice])
 
+  const endLocalSession = useCallback(
+    (nextNotice?: AuthNotice) => {
+      restorePromise.current = Promise.resolve(false)
+      clearSessionHint()
+      setUser(null)
+      setStatus('unauthenticated')
+      if (nextNotice) showNotice(nextNotice)
+    },
+    [showNotice],
+  )
+
   const refreshSession = useCallback(async (): Promise<boolean> => {
     try {
       const refreshedUser = await refreshSessionOnce()
@@ -166,6 +177,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       register,
       login,
       logout,
+      endLocalSession,
       refreshSession,
       restoreSession,
       showNotice,
@@ -178,6 +190,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       register,
       login,
       logout,
+      endLocalSession,
       refreshSession,
       restoreSession,
       showNotice,

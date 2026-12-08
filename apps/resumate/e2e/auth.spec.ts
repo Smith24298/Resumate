@@ -20,7 +20,12 @@ test('shows backend login errors and protects session routes', async ({ page }) 
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expect(page).toHaveURL('/')
 
-  for (const path of ['/dashboard', '/session', '/resume/00000000-0000-0000-0000-000000000001']) {
+  for (const path of [
+    '/dashboard',
+    '/session',
+    '/profile',
+    '/resume/00000000-0000-0000-0000-000000000001',
+  ]) {
     await page.goto(path)
     await expect(page).toHaveURL(/\/login$/)
     await expect(page.getByLabel('Email address')).toBeVisible()

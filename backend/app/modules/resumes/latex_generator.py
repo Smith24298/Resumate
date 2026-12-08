@@ -273,7 +273,8 @@ def generate_latex(document: dict[str, Any]) -> str:
         template.get("options") if isinstance(template.get("options"), dict) else {}
     )
     template_id = str(template.get("id") or "classic").lower()
-    modern = template_id == "modern"
+    # `technical` shares the modern single-column styling in the HTML preview.
+    modern = template_id in {"modern", "technical"}
 
     preamble = (
         PREAMBLE.replace("%FONT%", _font_size_to_latex(options.get("fontSize", 10)))

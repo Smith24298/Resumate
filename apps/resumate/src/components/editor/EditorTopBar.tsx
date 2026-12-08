@@ -12,6 +12,8 @@ import { ApiError } from '../../lib/apiClient'
 import { useToast } from '../ui/toastContext'
 import { useDocumentStore } from '../../store/documentStore'
 import { cn } from '../../lib/cn'
+import { useTemplates } from '../../hooks/useTemplates'
+import { templateSelectionSlug } from '../preview/templates/registry'
 import { SaveStatus } from './SaveStatus'
 import { TitleInput } from './TitleInput'
 
@@ -23,10 +25,11 @@ export function EditorTopBar({ resumeId }: { resumeId: string }) {
   const redo = useDocumentStore((state) => state.redo)
   const setTemplate = useDocumentStore((state) => state.setTemplate)
   const { showToast } = useToast()
+  const { templates, status: templatesStatus } = useTemplates()
   const [exportingPdf, setExportingPdf] = useState(false)
 
   const validated = useMemo(() => (doc ? getValidatedDocument(doc) : null), [doc])
-  const templateId = (doc?.template.id ?? 'classic').toLowerCase()
+  const templateSlug = templateSelectionSlug(doc?.template.id)
 
   const iconButton =
     'rounded p-1.5 text-secondary-text hover:bg-soft-mint hover:text-primary-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal disabled:opacity-30 disabled:cursor-not-allowed'
@@ -53,7 +56,7 @@ export function EditorTopBar({ resumeId }: { resumeId: string }) {
   }
 
   return (
-    <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border-hairline bg-pure-white px-3 py-2 sm:px-4">
+    <header className="flex h-14 shrink-0 flex-nowrap items-center gap-2 overflow-x-auto border-b border-border-hairline bg-pure-white px-3 sm:gap-3 sm:px-4">
       <Link
         to={PATHS.dashboard}
         aria-label="Back to dashboard"
@@ -78,20 +81,29 @@ export function EditorTopBar({ resumeId }: { resumeId: string }) {
       <div className="flex items-center gap-1.5" role="group" aria-label="Template">
         <LayoutTemplate className="hidden h-3.5 w-3.5 text-secondary-text sm:block" aria-hidden="true" />
         <div className="inline-flex rounded border border-border-hairline bg-warm-off-white p-0.5">
-          {(['classic', 'modern'] as const).map((id) => (
+          {templatesStatus === 'loading' && (
+            <span className="px-2 py-1 text-xs text-secondary-text">Loading templates…</span>
+          )}
+          {templatesStatus === 'error' && (
+            <span className="px-2 py-1 text-xs text-amber-accent" role="status">
+              Templates unavailable
+            </span>
+          )}
+          {templates.map((template) => (
             <button
-              key={id}
+              key={template.slug}
               type="button"
-              onClick={() => setTemplate(id)}
-              aria-pressed={templateId === id}
+              onClick={() => setTemplate(template.slug)}
+              aria-pressed={templateSlug === template.slug}
+              title={template.description}
               className={cn(
-                'rounded px-2 py-1 text-xs font-medium capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal',
-                templateId === id
+                'whitespace-nowrap rounded px-2 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal',
+                templateSlug === template.slug
                   ? 'bg-pure-white text-primary-teal shadow-xs'
                   : 'text-secondary-text hover:text-primary-teal',
               )}
             >
-              {id}
+              {template.name}
             </button>
           ))}
         </div>

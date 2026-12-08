@@ -1,8 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import type { ResumeDocument } from '../../model/document';
 import { A4_WIDTH_PX, A4_HEIGHT_PX } from './types';
-import { Classic } from './templates/Classic';
-import { Modern } from './templates/Modern';
+import { renderTemplate } from './templates/registry';
 
 export interface ResumePreviewProps {
   document: ResumeDocument;
@@ -43,8 +42,6 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
 
   const templateId = (document.template?.id || 'classic').toLowerCase();
   const options = document.template.options;
-
-  const TemplateComponent = templateId === 'modern' ? Modern : Classic;
 
   return (
     <div
@@ -89,7 +86,7 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
         ))}
 
         {/* Isolated Template Component */}
-        <TemplateComponent document={document} options={options} />
+        {renderTemplate(templateId, { document, options })}
       </div>
     </div>
   );

@@ -45,6 +45,49 @@ class FakeResumeBackend {
       ? (JSON.parse(String(request.data)) as Record<string, unknown>)
       : {}
 
+    if (request.url === '/api/v1/templates/' && request.method === 'GET') {
+      return {
+        data: [
+          {
+            id: 'template-1',
+            name: 'Minimal ATS',
+            slug: 'minimal-ats',
+            description: 'Parser-friendly single column.',
+            category: 'ATS',
+            preview: {},
+            config: {},
+            is_active: true,
+            created_at: '2026-01-01T00:00:00Z',
+            updated_at: '2026-01-01T00:00:00Z',
+          },
+          {
+            id: 'template-2',
+            name: 'Professional',
+            slug: 'professional',
+            description: 'Balanced professional layout.',
+            category: 'Professional',
+            preview: {},
+            config: {},
+            is_active: true,
+            created_at: '2026-01-01T00:00:00Z',
+            updated_at: '2026-01-01T00:00:00Z',
+          },
+          {
+            id: 'template-3',
+            name: 'Technical',
+            slug: 'technical',
+            description: 'Structured technical layout.',
+            category: 'Technical',
+            preview: {},
+            config: {},
+            is_active: true,
+            created_at: '2026-01-01T00:00:00Z',
+            updated_at: '2026-01-01T00:00:00Z',
+          },
+        ],
+      }
+    }
+
     if (request.url === '/api/v1/resumes/' && request.method === 'GET') {
       return { data: this.records }
     }
@@ -143,12 +186,12 @@ describe('resume flows through the API repository', () => {
 
     renderAt('/resume/resume-1')
     await screen.findByRole('button', { name: /Rename Autosave me/ })
-    await userEvent.click(screen.getByRole('button', { name: 'modern' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Technical' }))
 
     await waitFor(() => expect(useDocumentStore.getState().saveStatus).toBe('saved'), {
       timeout: 3000,
     })
-    expect((backend.records[0].content as { template: { id: string } }).template.id).toBe('modern')
+    expect((backend.records[0].content as { template: { id: string } }).template.id).toBe('technical')
 
     expect(http.requests).toContainEqual(
       expect.objectContaining({

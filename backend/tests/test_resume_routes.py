@@ -8,6 +8,11 @@ RESUMES_URL = "/api/v1/resumes/"
 def valid_content():
     return {
         "schemaVersion": 1,
+        "meta": {"title": "My Resume"},
+        "template": {
+            "id": "professional",
+            "options": {"fontSize": 10, "margin": "normal", "accent": "#176F62"},
+        },
         "sections": [
             {
                 "id": "experience",
@@ -15,7 +20,7 @@ def valid_content():
                 "shape": "entries",
                 "title": "Experience",
                 "visible": True,
-                "data": [],
+                "data": {"items": []},
             }
         ],
     }
@@ -255,6 +260,7 @@ def test_update_resume_content_only(client):
 
     new_content = {
         "schemaVersion": 1,
+        "meta": {"title": "My Resume"},
         "sections": [],
     }
 

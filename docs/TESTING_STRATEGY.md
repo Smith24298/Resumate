@@ -54,8 +54,14 @@ Current E2E coverage:
 4. Resume ownership is enforced in the browser path; invalid UUIDs display an error and cross-user reads return 404.
 5. Editor field names are accessible, Unicode and HTML-like text persist without becoming markup, and editor/dashboard layouts are checked at mobile, tablet, and desktop widths.
 6. A new section and its entry fields persist after reload.
+7. Profile name updates and the appearance preference persist across reloads.
+8. Direct password change clears the session and requires a fresh sign-in.
+9. The editor template selector renders the three database-backed templates and
+   persists the selected template.
+10. Section JSON editing keeps the last valid document on invalid input.
 
-ATS analysis is not a registered backend route. PDF export is covered by the browser suite. Profile editing and dark-mode persistence are not implemented.
+ATS analysis is not a registered backend route. PDF export is covered by the
+browser suite for the professional and technical templates.
 
 ## Test environment
 

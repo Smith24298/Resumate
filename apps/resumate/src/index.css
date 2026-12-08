@@ -192,3 +192,33 @@
     }
   }
 }
+
+/* Dark theme remaps the semantic tokens rather than duplicating utilities.
+   The `data-theme` attribute is set pre-paint by index.html and kept in sync
+   by ThemeProvider (light | dark | system). */
+:root[data-theme="dark"] {
+  --color-deep-evergreen: #e8f3ed;
+  --color-on-deep-evergreen: #102f2a;
+  --color-primary-teal: #65bca6;
+  --color-on-primary-teal: #00201b;
+  --color-secondary-teal: #5abbab;
+  --color-fresh-mint: #3f8a79;
+  --color-soft-mint: #173530;
+  --color-on-soft-mint: #e8f3ed;
+  --color-warm-off-white: #0b221e;
+  --color-pure-white: #102f2a;
+  --color-main-text: #f5f6f2;
+  --color-secondary-text: #bdc9c2;
+  --color-border-hairline: #2e4c47;
+  --color-amber-container: #3a2a12;
+  --color-on-amber-container: #ffe0b8;
+  --color-amber-accent: #e0a253;
+
+  --shadow-paper: 0 12px 32px -8px rgba(0, 0, 0, 0.5),
+    0 2px 6px -1px rgba(0, 0, 0, 0.35);
+  --shadow-paper-active: 0 24px 48px -12px rgba(0, 0, 0, 0.6),
+    0 4px 12px -2px rgba(0, 0, 0, 0.4);
+
+  color-scheme: dark;
+}
+

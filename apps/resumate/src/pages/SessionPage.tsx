@@ -70,6 +70,12 @@ function SessionDashboard() {
             </span>
           </a>
           <a
+            href={ROUTES.profile}
+            className="font-body text-body-sm font-medium text-secondary-text hover:text-deep-evergreen transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal rounded-sm"
+          >
+            Account settings
+          </a>
+          <a
             href={ROUTES.landing}
             className="font-body text-body-sm font-medium text-secondary-text hover:text-deep-evergreen transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal rounded-sm"
           >
@@ -83,14 +89,14 @@ function SessionDashboard() {
 
         <div className="flex flex-col gap-gutter-xs">
           <span className="font-mono text-mono-sm uppercase tracking-wider text-primary-teal">
-            TEMPORARY SESSION VIEW
+            SESSION
           </span>
           <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-deep-evergreen text-balance">
             You are signed in, {user.full_name.split(' ')[0]}.
           </h1>
           <p className="font-body text-body-md text-secondary-text text-pretty">
-            This page reads the authenticated user directly from the backend session. It is a
-            temporary check that login, session persistence, refresh, and logout work end to end.
+            This page reads the authenticated user directly from the backend session. Use it to
+            confirm login, session persistence, refresh, and logout work end to end.
           </p>
         </div>
 

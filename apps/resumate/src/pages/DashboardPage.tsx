@@ -2,7 +2,7 @@
 // (create/import/duplicate/delete/export). Presentational cards and the toolbar
 // stay separate; this page owns loading, error and filtering state.
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { CircleUserRound, Plus, RotateCw } from 'lucide-react'
 import { BrandMark } from '../components/BrandMark'
 import { DashboardToolbar, type SortMode } from '../components/dashboard/DashboardToolbar'
@@ -151,15 +151,13 @@ export function DashboardPage() {
             <BrandMark size={28} />
             <span className="font-headline text-lg font-bold tracking-tight text-deep-evergreen">resumate</span>
           </div>
-          <button
-            type="button"
-            disabled
-            title="Account (coming soon)"
-            className="inline-flex cursor-not-allowed items-center gap-2 rounded-md border border-border-hairline px-2.5 py-1.5 text-xs text-secondary-text opacity-70"
+          <Link
+            to={PATHS.profile}
+            className="inline-flex items-center gap-2 rounded-md border border-border-hairline px-2.5 py-1.5 text-xs text-secondary-text transition-colors hover:border-primary-teal hover:text-primary-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal"
           >
             <CircleUserRound className="h-4 w-4" />
-            <span className="hidden sm:inline">Account (coming soon)</span>
-          </button>
+            <span className="hidden sm:inline">Account</span>
+          </Link>
         </div>
       </header>
 
