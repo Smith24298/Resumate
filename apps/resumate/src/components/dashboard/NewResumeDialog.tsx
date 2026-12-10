@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { FileJson, FilePlus2, Sparkles } from 'lucide-react'
+import { FileJson, FilePlus2, FileUp, Sparkles } from 'lucide-react'
 import { useRepository } from '../../data/repositoryContextCore'
 import { PATHS } from '../../lib/routes'
+import { resumeImportApi } from '../../lib/resumes/importApi'
 import type { ResumeDocument } from '../../model/schema'
 import { Dialog } from '../ui/Dialog'
 import { useToast } from '../ui/toastContext'
 import { ImportDropzone } from './ImportDropzone'
 import { cn } from '../../lib/cn'
 
-type Choice = 'blank' | 'sample' | 'import'
+type Choice = 'blank' | 'sample' | 'import' | 'importFile'
 
 export interface NewResumeDialogProps {
   open: boolean
@@ -45,8 +46,24 @@ export function NewResumeDialog({ open, onClose, initialChoice }: NewResumeDialo
     navigate(PATHS.resume(id))
   }
 
+  const importResumeFile = async (file: File) => {
+    setBusy(true)
+    setError(null)
+    try {
+      const imported = await resumeImportApi.create(file)
+      showToast({ message: 'Resume parsed. Review the extracted information.' })
+      reset()
+      onClose()
+      navigate(PATHS.resumeImportReview(imported.import_id))
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not import this resume')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const create = async () => {
-    if (!choice || choice === 'import' || busy) return
+    if (!choice || choice === 'import' || choice === 'importFile' || busy) return
     setBusy(true)
     setError(null)
     try {
@@ -81,7 +98,8 @@ export function NewResumeDialog({ open, onClose, initialChoice }: NewResumeDialo
   const options: Array<{ id: Choice; title: string; description: string; icon: typeof FilePlus2 }> = [
     { id: 'blank', title: 'Blank', description: 'Only a personal-info section.', icon: FilePlus2 },
     { id: 'sample', title: 'Start with sample', description: 'Explore the editor with sample content.', icon: Sparkles },
-    { id: 'import', title: 'Import from JSON', description: 'Create a new resume from a file.', icon: FileJson },
+    { id: 'importFile', title: 'Import resume (PDF/DOCX)', description: 'Parse and review extracted info before creating.', icon: FileUp },
+    { id: 'import', title: 'Import from JSON', description: 'Create a new resume from a Resumate file.', icon: FileJson },
   ]
 
   return (
@@ -101,7 +119,7 @@ export function NewResumeDialog({ open, onClose, initialChoice }: NewResumeDialo
         />
       </label>
 
-      <div className="mt-4 grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Creation option">
+      <div className="mt-4 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Creation option">
         {options.map(({ id, title: optionTitle, description, icon: Icon }) => (
           <button
             key={id}
@@ -129,6 +147,18 @@ export function NewResumeDialog({ open, onClose, initialChoice }: NewResumeDialo
       {choice === 'import' ? (
         <div className="mt-4">
           <ImportDropzone onImported={imported} />
+        </div>
+      ) : choice === 'importFile' ? (
+        <div className="mt-4">
+          <ImportDropzone
+            onImported={imported}
+            onFileImported={importResumeFile}
+            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            title="Choose a PDF or DOCX file"
+            hint="We'll extract the information and let you review it before creating a resume."
+            kindLabel="Supports PDF and DOCX. Your file is parsed, not stored."
+            busyLabel="Parsing resume..."
+          />
         </div>
       ) : (
         <div className="mt-6 flex justify-end gap-2">

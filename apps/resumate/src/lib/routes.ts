@@ -7,6 +7,7 @@ export const PATHS = {
   session: '/session',
   profile: '/profile',
   resume: (id: string) => `/resume/${encodeURIComponent(id)}`,
+  resumeImportReview: (importId: string) => `/resumes/imports/${encodeURIComponent(importId)}/review`,
 } as const
 
 /** Backwards-compatible aliases for older auth components. */

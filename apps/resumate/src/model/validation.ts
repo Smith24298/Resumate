@@ -45,12 +45,11 @@ export function validateSection(section: Section): FieldErrors {
     if (!section.data.fullName.trim()) errors.fullName = 'Full name is required';
     if (!section.data.email.trim()) errors.email = 'Email is required';
     else if (!isValidEmail(section.data.email)) errors.email = 'Enter a valid email address';
-    section.data.links.forEach((link) => {
+    ;(section.data.links ?? []).forEach((link) => {
       if (link.url.trim() && !isSafeHref(link.url)) {
         errors[`links.${link.id}.url`] = 'Enter a valid http://, https://, or mailto: URL';
       }
-    });
-  }
+    });  }
 
   if (section.shape === 'entries') {
     section.data.items.forEach((item) => validateEntry(item, errors));

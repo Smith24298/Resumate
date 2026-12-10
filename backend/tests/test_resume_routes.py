@@ -228,7 +228,8 @@ def test_get_resume_rejects_invalid_uuid(client):
 
     response = client.get(f"{RESUMES_URL}invalid-uuid")
 
-    assert response.status_code == 422
+    # UUID-constrained route means invalid IDs do not match resume routes.
+    assert response.status_code == 404
 
 
 # --------------------------------------------------

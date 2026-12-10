@@ -32,8 +32,32 @@ from app.modules.resumes.services import (
     get_user_resumes,
     update_resume,
 )
+from app.modules.resumes.resume_import.schemas import (
+    ResumeImportResponse,
+    ReviewPatchResponse,
+    ReviewUpdateRequest,
+)
+from fastapi import File, UploadFile
+
+from app.modules.resumes.resume_import.service import (
+    ResumeImportAccessError,
+    ResumeImportStateError,
+    confirm_resume_import,
+    create_resume_import,
+    get_resume_import,
+    serialize_resume_import,
+    update_resume_import_review,
+)
 
 router = APIRouter()
+
+
+def _raise_import_not_found(exc: ResumeImportAccessError) -> None:
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail="Resume import not found.",
+    ) from exc
+
 
 
 def _raise_resume_not_found(exc: ResumeAccessError) -> None:
@@ -41,6 +65,85 @@ def _raise_resume_not_found(exc: ResumeAccessError) -> None:
         status_code=status.HTTP_404_NOT_FOUND,
         detail="Resume not found.",
     ) from exc
+
+
+@router.post(
+    "/imports",
+    response_model=ResumeImportResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_same_origin)],
+)
+async def create_resume_import_endpoint(
+    db: DatabaseSession,
+    current_user: CurrentUser,
+    file: UploadFile = File(...),
+) -> ResumeImportResponse:
+    record = await create_resume_import(db, user_id=current_user.id, file=file)
+    return serialize_resume_import(record)
+
+
+@router.get(
+    "/imports/{import_id}",
+    response_model=ResumeImportResponse,
+)
+def get_resume_import_endpoint(
+    import_id: UUID,
+    db: DatabaseSession,
+    current_user: CurrentUser,
+) -> ResumeImportResponse:
+    try:
+        record = get_resume_import(db, import_id=import_id, user_id=current_user.id)
+    except ResumeImportAccessError as exc:
+        _raise_import_not_found(exc)
+    return serialize_resume_import(record)
+
+
+@router.patch(
+    "/imports/{import_id}/review",
+    response_model=ReviewPatchResponse,
+    dependencies=[Depends(require_same_origin)],
+)
+def patch_resume_import_review_endpoint(
+    import_id: UUID,
+    payload: ReviewUpdateRequest,
+    db: DatabaseSession,
+    current_user: CurrentUser,
+) -> ReviewPatchResponse:
+    try:
+        record = update_resume_import_review(
+            db,
+            import_id=import_id,
+            user_id=current_user.id,
+            payload=payload,
+        )
+    except ResumeImportAccessError as exc:
+        _raise_import_not_found(exc)
+    except ResumeImportStateError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc
+    return ReviewPatchResponse.model_validate(serialize_resume_import(record).model_dump())
+
+
+@router.post(
+    "/imports/{import_id}/confirm",
+    response_model=ResumeResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_same_origin)],
+)
+def confirm_resume_import_endpoint(
+    import_id: UUID,
+    db: DatabaseSession,
+    current_user: CurrentUser,
+) -> ResumeResponse:
+    try:
+        resume = confirm_resume_import(db, import_id=import_id, user_id=current_user.id)
+    except ResumeImportAccessError as exc:
+        _raise_import_not_found(exc)
+    except ResumeImportStateError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    return ResumeResponse.model_validate(resume)
 
 
 @router.post(
@@ -72,7 +175,7 @@ def get_user_resumes_endpoint(
 
 
 @router.get(
-    "/{resume_id}",
+    "/{resume_id:uuid}",
     response_model=ResumeResponse,
 )
 def get_resume_endpoint(
@@ -89,7 +192,7 @@ def get_resume_endpoint(
 
 
 @router.patch(
-    "/{resume_id}",
+    "/{resume_id:uuid}",
     response_model=ResumeResponse,
     dependencies=[Depends(require_same_origin)],
 )
@@ -113,7 +216,7 @@ def update_resume_endpoint(
 
 
 @router.delete(
-    "/{resume_id}",
+    "/{resume_id:uuid}",
     status_code=status.HTTP_204_NO_CONTENT,
     response_class=Response,
     dependencies=[Depends(require_same_origin)],
@@ -132,7 +235,7 @@ def delete_resume_endpoint(
 
 
 @router.post(
-    "/{resume_id}/export/pdf",
+    "/{resume_id:uuid}/export/pdf",
     dependencies=[Depends(require_same_origin)],
 )
 def export_resume_pdf_endpoint(

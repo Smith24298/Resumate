@@ -10,6 +10,7 @@ import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { RegisterPage } from './pages/RegisterPage'
+import { ResumeImportReviewPage } from './pages/ResumeImportReviewPage'
 import { SessionPage } from './pages/SessionPage'
 
 export const routes: RouteObject[] = [
@@ -26,6 +27,14 @@ export const routes: RouteObject[] = [
   { path: PATHS.register, element: <RegisterPage /> },
   { path: PATHS.profile, element: <ProfilePage /> },
   { path: PATHS.session, element: <SessionPage /> },
+  {
+    path: '/resumes/imports/:importId/review',
+    element: (
+      <ProtectedRoute>
+        <ResumeImportReviewPage />
+      </ProtectedRoute>
+    ),
+  },
   {
     path: '/resume/:id',
     element: (

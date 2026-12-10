@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     LATEX_DOCKER_CPUS: str = "1.0"
     LATEX_DOCKER_MEMORY: str = "512m"
     LATEX_DOCKER_PIDS: str = "128"
+    AFFINDA_BASE_URL: str = "http://localhost:8080"
+    AFFINDA_TIMEOUT: float = 60.0
+    RESUME_IMPORT_MAX_BYTES: int = 10 * 1024 * 1024
+    RESUME_IMPORT_ALLOWED_EXTENSIONS: str = ".pdf,.docx"
 
 
 settings = Settings()

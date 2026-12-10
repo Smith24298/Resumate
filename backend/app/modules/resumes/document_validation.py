@@ -11,7 +11,7 @@ from typing import Any
 
 from pydantic import (
     BaseModel,
-    ConfigDict,
+    ConfigDict, 
     Field,
     ValidationError,
     field_validator,
