@@ -19,7 +19,7 @@ Build Resumate, an AI-powered resume-building and ATS optimization platform. Pri
 ## Repository boundaries
 
 - `backend/` is the Python FastAPI application.
-- `apps/web/` is the React + TypeScript + Vite frontend.
+- `apps/resumate/` is the React + TypeScript + Vite frontend.
 - `.github/workflows/` contains CI workflows.
 - `docker-compose.yml` provides local infrastructure. Inspect its current contents before relying on service names or ports.
 

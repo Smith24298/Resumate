@@ -49,6 +49,36 @@ Verify exact response schemas, status codes, cookie names, cookie paths, expiry 
 - Do not refresh on arbitrary network errors or 5xx responses.
 - Logout must clear frontend auth state even if the logout request fails, while surfacing the request failure appropriately.
 
+## Resume Import Review API
+
+Resume import review is implemented in `app/modules/resumes/routes.py` and
+registered at `/api/v1/resumes/imports`. All routes require the access-token
+cookie and scope every query to the authenticated user's ID.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/v1/resumes/imports` | Create an import from an uploaded PDF/DOCX file (201) |
+| GET | `/api/v1/resumes/imports/{import_id}` | Retrieve one owned import review |
+| PATCH | `/api/v1/resumes/imports/{import_id}/review` | Persist review selections and field edits |
+| POST | `/api/v1/resumes/imports/{import_id}/confirm` | Confirm import and create a canonical resume |
+
+Request shapes:
+
+- `POST`: `multipart/form-data` with `file` field (PDF or DOCX).
+- `PATCH`: `{ "sections": ReviewSection[], "warnings?": ReviewWarning[] }`; section
+  IDs must match the stored review. Only `selected` and editable field `value`
+  may change.
+
+Response shape for `POST`/`GET`: `ResumeImportResponse` with `import_id`,
+`status`, `source`, `sections`, `warnings`, `resume_id`, timestamps.
+
+Response shape for `PATCH`: `ReviewPatchResponse` (same as `ResumeImportResponse`).
+
+Response shape for `POST /confirm`: `ResumeResponse` (`id`, `title`, `content`,
+`user_id`, timestamps).
+
+---
+
 ## Resume API
 
 Resume CRUD is implemented in `app/modules/resumes/routes.py` and registered at `/api/v1/resumes`. All routes require the access-token cookie and scope every query to the authenticated user's ID.

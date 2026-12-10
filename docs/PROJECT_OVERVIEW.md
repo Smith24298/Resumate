@@ -28,6 +28,10 @@ The current frontend includes:
 - A protected editor at `/resume/:id` with autosave, three templates
   (Minimal ATS, Professional, Technical), resume section editing, rich-text
   fields, synchronized Form/JSON editing, and PDF export.
+- A protected resume import review page at `/resumes/imports/:importId/review`
+  with PDF/DOCX import parsing, grouped extraction review, per-section editing,
+  skill badges, experience/education entries, metadata classification,
+  autosave, confirmation, and PATCH persistence.
 - A protected account page at `/profile` for editing the full name, choosing a
   persisted appearance preference (light/dark/system), changing the password,
   and signing out.

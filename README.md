@@ -1,20 +1,37 @@
-# Resumate --- Product & Engineering Blueprint
+# Resumate — Product & Engineering Blueprint
 
 **Document type:** Product vision, architecture, phased roadmap, and
 AI-agent handoff guide\
 **Status:** Initial project blueprint\
-**Version:** 1.0\
-**Date:** 26 November 2026
+**Version:** 1.1\
+**Date:** 10 December 2026
 
-> **Current implementation status:** This document is a product blueprint. The
-> frontend currently implements the public landing page, login, registration,
-> authentication/session management, a protected resume dashboard and editor,
-> JSON import/export, three database-backed templates, PDF export, and a
-> protected profile page with name editing, persisted light/dark/system
-> appearance preferences, and direct password change. ATS analysis, version
-> history, sharing, and email-based password reset are not yet in scope. The
-> `/session` page is a real authenticated session-management view for checking
-> routing, refresh, and logout.
+> **Current implementation status:** The frontend implements a public landing
+> page at `/`, login and registration at `/login` and `/register`,
+> authentication/session management, a protected resume dashboard at
+> `/dashboard` (resume creation/import, JSON export, search, sorting, view
+> selection, rename, duplication, deletion), a protected resume editor at
+> `/resume/:id` (autosave, three templates, section and rich-text editing,
+> synchronized Form/JSON editing, PDF export, JSON export), a protected account
+> page at `/profile`, a protected session page at `/session`, and a protected
+> resume import review page at `/resumes/imports/:importId/review` (PDF/DOCX
+> import parsing, grouped extraction review, per-section editing, skill
+> badges, experience/education entries, metadata classification, autosave,
+ > confirmation, PATCH persistence).
+>
+> The backend exposes authentication, profile updates, direct password change,
+> appearance preferences, the database-backed template registry, authenticated
+> resume CRUD with canonical schema validation, authenticated PDF export, and
+> resume import review endpoints (`POST /resumes/imports`,
+> `GET /resumes/imports/{id}`, `PATCH /resumes/imports/{id}/review`,
+> `POST /resumes/imports/{id}/confirm`). Resume reads/writes and import
+> operations are scoped to the current user.
+>
+> **Not yet in scope:** ATS analysis (the analysis router is not mounted),
+> version history, sharing/review links, email-based password reset, job
+> description ingestion/requirement classification, and job-intelligence
+> features. The `/session` page is a real authenticated session-management
+> view for checking routing, refresh, and logout.
 
 ------------------------------------------------------------------------
 
@@ -923,8 +940,7 @@ required yet.
 ### Phase 2 --- Document intelligence
 
 **Estimate:** 2 weeks\
-**Goal:** Convert uploaded resumes and job descriptions into reviewable
-structured data.
+**Goal:** Convert uploaded resumes into reviewable structured data.
 
 Features:
 
@@ -933,10 +949,9 @@ Features:
 -   Section detection.
 -   Skills, projects, experience, education extraction.
 -   Existing resume import.
--   Job description ingestion.
--   Required/preferred requirement classification.
--   Source spans/locations for extracted facts.
+-   Grouped review interface for extracted fields.
 -   User correction of extraction errors.
+-   Metadata classification and disclosure for technical parser fields.
 
 Learning:
 
@@ -946,9 +961,9 @@ Learning:
 -   Schema validation.
 -   Extraction evaluation and error handling.
 
-Completion gate: a user uploads a resume and job description, reviews
-extracted structured information, and can correct it. Every extracted
-fact is traceable to its source.
+Completion gate: a user uploads a resume, reviews extracted structured
+information in a grouped review interface, and can correct it. Technical
+parser metadata is preserved but not shown as ordinary resume fields.
 
 ### Phase 3 --- Production backend infrastructure
 
