@@ -15,6 +15,30 @@
       href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
       rel="stylesheet"
     />
+    <script>
+      // Apply the cached (non-sensitive) theme before first paint to avoid a
+      // flash. The backend preference still wins once the session loads.
+      (function () {
+        try {
+          var stored = window.localStorage.getItem('resumate:theme')
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches
+          var resolved =
+            stored === 'dark' || stored === 'light'
+              ? stored
+              : stored === 'system' || !stored
+                ? prefersDark
+                  ? 'dark'
+                  : 'light'
+                : 'light'
+          document.documentElement.dataset.theme = resolved
+          document.documentElement.style.colorScheme = resolved
+        } catch (error) {
+          // Ignore storage/media-query failures; the provider applies the theme.
+        }
+      })()
+    </script>
   </head>
   <body
     class="bg-warm-off-white text-main-text font-body antialiased selection:bg-soft-mint selection:text-deep-evergreen"

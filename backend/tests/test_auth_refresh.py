@@ -54,17 +54,9 @@ def test_refresh_token_success(client, db_session):
     assert new_refresh_token != old_refresh_token
     assert new_access_token != old_access_token
 
-    old_record = db_session.scalar(
-        select(RefreshToken).where(
-            RefreshToken.token_hash == hash_refresh_token(old_refresh_token)
-        )
-    )
+    old_record = db_session.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(old_refresh_token)))
 
-    new_record = db_session.scalar(
-        select(RefreshToken).where(
-            RefreshToken.token_hash == hash_refresh_token(new_refresh_token)
-        )
-    )
+    new_record = db_session.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(new_refresh_token)))
 
     assert old_record is not None
     assert new_record is not None
@@ -98,11 +90,7 @@ def test_refresh_rejects_expired_token(client, db_session):
     login_response = register_and_login(client)
     raw_token = login_response.cookies["refresh_token"]
 
-    token_record = db_session.scalar(
-        select(RefreshToken).where(
-            RefreshToken.token_hash == hash_refresh_token(raw_token)
-        )
-    )
+    token_record = db_session.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(raw_token)))
 
     assert token_record is not None
     token_record.expires_at = datetime.now(UTC) - timedelta(seconds=1)
@@ -131,14 +119,7 @@ def test_reused_refresh_token_revokes_entire_family(client, db_session):
 
     # Every token in the original family must now be revoked.
     family_records = db_session.scalars(
-        select(RefreshToken).where(
-            RefreshToken.family_id
-            == db_session.scalar(
-                select(RefreshToken.family_id).where(
-                    RefreshToken.token_hash == hash_refresh_token(original_token)
-                )
-            )
-        )
+        select(RefreshToken).where(RefreshToken.family_id == db_session.scalar(select(RefreshToken.family_id).where(RefreshToken.token_hash == hash_refresh_token(original_token))))
     ).all()
 
     assert len(family_records) >= 2

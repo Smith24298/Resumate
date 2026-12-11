@@ -100,10 +100,7 @@ def sample_document(title: str = "My Resume", template: str = "classic") -> dict
                                                         "content": [
                                                             {
                                                                 "type": "text",
-                                                                "text": (
-                                                                    "Improved "
-                                                                    "latency 50%"
-                                                                ),
+                                                                "text": ("Improved latency 50%"),
                                                             }
                                                         ],
                                                     }
@@ -183,25 +180,19 @@ def test_escape_latex_handles_special_chars():
     )
 
 
-@pytest.mark.parametrize("template", ["classic", "modern"])
+@pytest.mark.parametrize("template", ["classic", "modern", "technical"])
 def test_generate_latex_supports_templates(template):
     doc = sample_document(template=template)
     validated = validate_resume_document(doc)
     latex = generate_latex(validated)
     assert r"\begin{document}" in latex
     assert "Jane Doe" in latex
-    assert (
-        "modern" in latex.lower()
-        if template == "modern"
-        else "classic" in latex.lower()
-    )
+    assert "modern" in latex.lower() if template in {"modern", "technical"} else "classic" in latex.lower()
 
 
 def test_generate_latex_escapes_special_chars_and_unicode():
     doc = sample_document()
-    doc["sections"][1]["data"]["body"]["content"][0]["content"].append(
-        {"type": "text", "text": " 100% C# $ _ { } ~ ^ \\ Zoë 東京"}
-    )
+    doc["sections"][1]["data"]["body"]["content"][0]["content"].append({"type": "text", "text": " 100% C# $ _ { } ~ ^ \\ Zoë 東京"})
     latex = generate_latex(validate_resume_document(doc))
     assert r"100\%" in latex
     assert r"C\#" in latex
@@ -286,9 +277,7 @@ def test_export_pdf_rejects_cross_origin(client):
     register_user(client)
     created = create_resume(client)
     rid = created.json()["id"]
-    response = client.post(
-        f"{RESUMES_URL}{rid}/export/pdf", headers={"origin": "https://evil.example"}
-    )
+    response = client.post(f"{RESUMES_URL}{rid}/export/pdf", headers={"origin": "https://evil.example"})
     assert response.status_code == 403
 
 
@@ -368,9 +357,7 @@ def test_export_pdf_compiler_failure_safe_error(client, monkeypatch):
     rid = created.json()["id"]
 
     def boom(_):
-        raise LatexCompilationError(
-            "Could not compile this resume to PDF.", status_code=422
-        )
+        raise LatexCompilationError("Could not compile this resume to PDF.", status_code=422)
 
     monkeypatch.setattr("app.modules.resumes.routes.export_resume_pdf", boom)
     response = client.post(f"{RESUMES_URL}{rid}/export/pdf")

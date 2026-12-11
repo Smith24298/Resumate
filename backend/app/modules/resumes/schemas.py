@@ -7,9 +7,57 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    ValidationError,
     field_validator,
     model_validator,
 )
+
+from app.modules.resumes.document_validation import (
+    ResumeDocumentValidationError,
+    validate_resume_document,
+)
+
+# A canonical resume document is large but bounded. This prevents an
+# authenticated user from storing or exporting an unbounded JSON payload.
+MAX_RESUME_CONTENT_BYTES = 256 * 1024
+
+
+def _document_error_message(exc: ResumeDocumentValidationError) -> str:
+    cause = exc.__cause__
+
+    if isinstance(cause, ValidationError):
+        first = cause.errors()[0]
+        location = ".".join(str(part) for part in first.get("loc", ()))
+        message = first.get("msg", "Invalid resume document")
+        return f"{location}: {message}" if location else message
+
+    return str(exc).splitlines()[0] or "Invalid resume document"
+
+
+def validate_canonical_content(value: dict[str, Any]) -> dict[str, Any]:
+    """Validate every resume write against the shared canonical schema.
+
+    The original object is returned unchanged so empty strings, nulls, and
+    unknown extension keys survive storage instead of being silently rewritten.
+    """
+
+    if not value:
+        raise ValueError("Content cannot be empty.")
+
+    try:
+        serialized = json.dumps(value, allow_nan=False, ensure_ascii=False)
+    except (TypeError, ValueError):
+        raise ValueError("Content must contain valid JSON data.")
+
+    if len(serialized.encode("utf-8")) > MAX_RESUME_CONTENT_BYTES:
+        raise ValueError(f"Content must be no larger than {MAX_RESUME_CONTENT_BYTES // 1024} KiB.")
+
+    try:
+        validate_resume_document(value)
+    except ResumeDocumentValidationError as exc:
+        raise ValueError(f"Content does not match the canonical resume schema: {_document_error_message(exc)}") from exc
+
+    return value
 
 
 class ResumeBase(BaseModel):
@@ -26,24 +74,14 @@ class ResumeBase(BaseModel):
 
         return value
 
-    @field_validator("content")
-    @classmethod
-    def validate_content(cls, value: dict[str, Any]) -> dict[str, Any]:
-        if not value:
-            raise ValueError("Content cannot be empty.")
-
-        try:
-            json.dumps(value, allow_nan=False)
-        except (TypeError, ValueError):
-            raise ValueError("Content must contain valid JSON data.")
-
-        return value
-
 
 class ResumeCreate(ResumeBase):
     """Schema for creating a resume."""
 
-    pass
+    @field_validator("content")
+    @classmethod
+    def validate_content(cls, value: dict[str, Any]) -> dict[str, Any]:
+        return validate_canonical_content(value)
 
 
 class ResumeUpdate(BaseModel):
@@ -79,15 +117,7 @@ class ResumeUpdate(BaseModel):
         if value is None:
             return value
 
-        if not value:
-            raise ValueError("Content cannot be empty.")
-
-        try:
-            json.dumps(value, allow_nan=False)
-        except (TypeError, ValueError):
-            raise ValueError("Content must contain valid JSON data.")
-
-        return value
+        return validate_canonical_content(value)
 
     @model_validator(mode="after")
     def validate_update(self):
@@ -135,26 +165,12 @@ class ResumeExportRequest(BaseModel):
     def validate_content(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
         if value is None:
             return value
-        if not value:
-            raise ValueError("Content cannot be empty.")
-        try:
-            json.dumps(value, allow_nan=False)
-        except (TypeError, ValueError):
-            raise ValueError("Content must contain valid JSON data.")
-        return value
+        return validate_canonical_content(value)
 
     @model_validator(mode="after")
     def validate_payload(self):
-        if (
-            self.model_fields_set
-            and "content" in self.model_fields_set
-            and self.content is None
-        ):
+        if self.model_fields_set and "content" in self.model_fields_set and self.content is None:
             raise ValueError("Content cannot be null.")
-        if (
-            self.model_fields_set
-            and "title" in self.model_fields_set
-            and self.title is None
-        ):
+        if self.model_fields_set and "title" in self.model_fields_set and self.title is None:
             raise ValueError("Title cannot be null.")
         return self

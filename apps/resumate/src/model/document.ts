@@ -17,5 +17,6 @@ export type {
   Mark as RichTextMark,
 } from './schema';
 
-export type TemplateId = 'classic' | 'modern';
+/** Template ids are registry slugs (plus legacy `classic`/`modern`). */
+export type TemplateId = string
 export type MarginOption = 'compact' | 'normal' | 'wide';

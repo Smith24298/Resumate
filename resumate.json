@@ -1,0 +1,216 @@
+{
+    "schemaVersion": 1,
+    "meta": {
+        "title": "smith faldu"
+    },
+    "template": {
+        "id": "technical",
+        "options": {
+            "fontSize": 10,
+            "margin": "normal",
+            "accent": "#176F62"
+        }
+    },
+    "sections": [
+        {
+            "id": "e8fa1d9c-9c1e-4779-bef8-33d8745d595d",
+            "preset": "personal-info",
+            "shape": "header",
+            "title": "Personal Info",
+            "visible": true,
+            "data": {
+                "fullName": "Smith Faldu",
+                "email": "smith.faldu.1108@gmai.com",
+                "phone": "+91-8848181436",
+                "location": "Ahemdabad",
+                "links": [
+                    {
+                        "id": "link_1796744356065_m10x",
+                        "label": "Github",
+                        "url": "http://github.com/Smith24298"
+                    },
+                    {
+                        "id": "link_1796744372426_e87c",
+                        "label": "Linkedin",
+                        "url": "https://www.linkedin.com/in/smith-faldu"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "d353c0b5-f22c-4246-aa65-9a2da054c960",
+            "preset": "summary",
+            "shape": "richtext",
+            "title": "Professional Summary",
+            "visible": true,
+            "data": {
+                "body": {
+                    "type": "doc",
+                    "content": [
+                        {
+                            "type": "paragraph",
+                            "content": [
+                                {
+                                    "type": "text",
+                                    "text": "Computer Science undergraduate at Nirma University with hands-on experience in backend development, full-stack engineering, and AI-powered applications. Proficient in Python, TypeScript, FastAPI, Node.js, React, and PostgreSQL, with experience building scalable backend systems, REST APIs, database architectures, and integrating AI/LLM-based solutions. Passionate about solving complex engineering problems and developing reliable, scalable software systems, with a growing focus on AI/ML infrastructure and MLOps."
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "f4747ef8-7f3f-4ee3-9ac2-9ef5201f6713",
+            "preset": "education",
+            "shape": "entries",
+            "title": "Education",
+            "visible": true,
+            "fieldConfig": {
+                "labels": {
+                    "title": "Degree",
+                    "subtitle": "Institution",
+                    "location": "Location",
+                    "dates": "Dates",
+                    "body": "GPA & notes"
+                },
+                "hidden": []
+            },
+            "data": {
+                "items": [
+                    {
+                        "id": "entry_1796745157163_toak",
+                        "title": "Betchelor Of Technology in Computer Science",
+                        "subtitle": "Nirma University , Ahemdabad",
+                        "location": "Ahemdabad",
+                        "dateRange": {
+                            "start": "2024",
+                            "end": null,
+                            "current": true
+                        },
+                        "body": {
+                            "type": "doc",
+                            "content": [
+                                {
+                                    "type": "paragraph",
+                                    "content": [
+                                        {
+                                            "type": "text",
+                                            "text": "CGPA : 8.69 / 10",
+                                            "marks": [
+                                                {
+                                                    "type": "bold"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "1bee4e0e-30d1-485d-abc4-8db5bcff595d",
+            "preset": "skills",
+            "shape": "grouped",
+            "title": "Skills",
+            "visible": true,
+            "data": {
+                "groups": [
+                    {
+                        "id": "group_1796747171754_gerc",
+                        "label": "Language",
+                        "values": [
+                            "Python",
+                            "Javascript",
+                            "TypeScript",
+                            "C++",
+                            "Java"
+                        ]
+                    },
+                    {
+                        "id": "group_1796747274692_u8jg",
+                        "label": "Framworks",
+                        "values": [
+                            "RESTAPI",
+                            "FAST API",
+                            "React",
+                            "Express"
+                        ]
+                    },
+                    {
+                        "id": "group_1796747216514_ohg1",
+                        "label": "Database",
+                        "values": [
+                            "Postgress",
+                            "Redis",
+                            "MongoDB"
+                        ]
+                    },
+                    {
+                        "id": "group_1796747233532_gm2a",
+                        "label": "Tools",
+                        "values": [
+                            "Git",
+                            "Github",
+                            "Postman",
+                            "Docker",
+                            "Linux"
+                        ]
+                    },
+                    {
+                        "id": "group_1796747329408_9n2w",
+                        "label": "Skills",
+                        "values": [
+                            "Problem Solving",
+                            "Self Learning",
+                            "Analytical Thinking"
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "id": "c29ba7bd-e1d9-4309-b107-197549fdf379",
+            "preset": "projects",
+            "shape": "entries",
+            "title": "Projects",
+            "visible": true,
+            "fieldConfig": {
+                "labels": {
+                    "title": "Project name",
+                    "subtitle": "Role or tech",
+                    "dates": "Dates (optional)",
+                    "body": "Details"
+                },
+                "hidden": [
+                    "location"
+                ]
+            },
+            "data": {
+                "items": [
+                    {
+                        "id": "entry_1796747442081_6xdz",
+                        "title": "Resumate",
+                        "subtitle": "Full Stack Developement",
+                        "dateRange": {
+                            "start": null,
+                            "end": null,
+                            "current": false
+                        },
+                        "body": {
+                            "type": "doc",
+                            "content": [
+                                {
+                                    "type": "paragraph"
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        }
+    ]
+}

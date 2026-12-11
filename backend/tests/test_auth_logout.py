@@ -39,11 +39,7 @@ def test_logout_revokes_token_family_and_clears_cookies(client, db_session):
     assert response.status_code == 200
     assert response.json()["message"] == "Logged out successfully"
 
-    token_record = db_session.scalar(
-        select(RefreshToken).where(
-            RefreshToken.token_hash == hash_refresh_token(raw_token)
-        )
-    )
+    token_record = db_session.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(raw_token)))
 
     assert token_record is not None
     assert token_record.revoked_at is not None

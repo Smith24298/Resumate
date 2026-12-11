@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -35,6 +36,24 @@ FullName = Annotated[
 ]
 
 
+def validate_password_strength(value: str) -> str:
+    """Apply the shared account password policy."""
+
+    if not any(c.islower() for c in value):
+        raise ValueError("Password must contain a lowercase letter")
+
+    if not any(c.isupper() for c in value):
+        raise ValueError("Password must contain an uppercase letter")
+
+    if not any(c.isdigit() for c in value):
+        raise ValueError("Password must contain a digit")
+
+    if not any(not c.isalnum() for c in value):
+        raise ValueError("Password must contain a special character")
+
+    return value
+
+
 class RegisterRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
@@ -44,20 +63,8 @@ class RegisterRequest(BaseModel):
 
     @field_validator("password")
     @classmethod
-    def validate_password_strength(cls, value: str) -> str:
-        if not any(c.islower() for c in value):
-            raise ValueError("Password must contain a lowercase letter")
-
-        if not any(c.isupper() for c in value):
-            raise ValueError("Password must contain an uppercase letter")
-
-        if not any(c.isdigit() for c in value):
-            raise ValueError("Password must contain a digit")
-
-        if not any(not c.isalnum() for c in value):
-            raise ValueError("Password must contain a special character")
-
-        return value
+    def validate_password(cls, value: str) -> str:
+        return validate_password_strength(value)
 
 
 class LoginRequest(BaseModel):
@@ -71,6 +78,8 @@ class UserResponse(BaseModel):
     id: UUID
     email: str
     full_name: str
+    created_at: datetime
+    updated_at: datetime
 
 
 class LoginResult(BaseModel):

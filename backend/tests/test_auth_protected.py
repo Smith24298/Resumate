@@ -130,11 +130,4 @@ def test_profile_rejects_deleted_user(client, db_session):
 
     assert response.status_code == 401
     assert response.json()["detail"] == "User not found"
-    assert (
-        db_session.scalar(
-            select(RefreshToken).where(
-                RefreshToken.token_hash == hash_refresh_token(refresh_token)
-            )
-        )
-        is None
-    )
+    assert db_session.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(refresh_token))) is None

@@ -8,6 +8,11 @@ RESUMES_URL = "/api/v1/resumes/"
 def valid_content():
     return {
         "schemaVersion": 1,
+        "meta": {"title": "My Resume"},
+        "template": {
+            "id": "professional",
+            "options": {"fontSize": 10, "margin": "normal", "accent": "#176F62"},
+        },
         "sections": [
             {
                 "id": "experience",
@@ -15,7 +20,7 @@ def valid_content():
                 "shape": "entries",
                 "title": "Experience",
                 "visible": True,
-                "data": [],
+                "data": {"items": []},
             }
         ],
     }
@@ -223,7 +228,8 @@ def test_get_resume_rejects_invalid_uuid(client):
 
     response = client.get(f"{RESUMES_URL}invalid-uuid")
 
-    assert response.status_code == 422
+    # UUID-constrained route means invalid IDs do not match resume routes.
+    assert response.status_code == 404
 
 
 # --------------------------------------------------
@@ -255,6 +261,7 @@ def test_update_resume_content_only(client):
 
     new_content = {
         "schemaVersion": 1,
+        "meta": {"title": "My Resume"},
         "sections": [],
     }
 

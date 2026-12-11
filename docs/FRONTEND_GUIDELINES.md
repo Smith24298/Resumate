@@ -2,18 +2,23 @@
 
 ## Current scope
 
-The frontend currently implements login, registration, a protected resume
-dashboard, and a protected resume editor. The dashboard supports resume
+The frontend implements a public landing page at `/`, login and registration at
+`/login` and `/register`, a protected resume dashboard at `/dashboard`, a
+protected resume editor at `/resume/:id`, a protected account page at `/profile`,
+and a protected session page at `/session`. The dashboard supports resume
 creation/import, JSON export, search, sorting, view selection, rename,
 duplication, and deletion. The editor supports section and rich-text editing,
 per-section Form/JSON synchronized editing against one canonical document,
-autosave, two templates, and a read-only LaTeX view. Invalid JSON never replaces
-the last valid document. `/session` is a temporary authentication check, not a
-profile page.
+autosave, three templates sourced from the backend registry, and a read-only
+LaTeX view. Invalid JSON never replaces the last valid document. `/profile`
+edits the full name, persists the light/dark/system appearance preference, and
+changes the password directly.
 
-There is no public landing-page route, ATS analysis, or PDF export. Profile
-editing is also unavailable; the backend only exposes `GET /users/me`. Do not
-add navigation or UI that implies these unavailable features are implemented.
+ATS analysis is not mounted. PDF export is available from the editor, and JSON
+export is available from the dashboard and editor. Version history and
+sharing/review links are not implemented; the landing page labels them as in
+development. Do not add navigation or UI that implies other unavailable features
+are implemented.
 
 ## Visual direction
 
@@ -72,4 +77,4 @@ Do not use fake data in production-facing screens unless it is clearly identifie
 
 ## Responsive behavior
 
-Test at narrow mobile width, tablet width, and desktop width. Landing navigation, authentication forms, and the temporary session page must remain usable without horizontal overflow.
+Test at narrow mobile width, tablet width, and desktop width. Landing navigation, authentication forms, and the account/session pages must remain usable without horizontal overflow.

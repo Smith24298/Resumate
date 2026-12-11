@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
@@ -10,13 +10,11 @@ import { EditorPage } from '../pages/EditorPage'
 import type { ResumeDocument } from '../model/schema'
 import { useDocumentStore } from '../store/documentStore'
 import type { ResumeRecord } from '../lib/resumes/api'
-
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  })
-}
+import {
+  mockHttp,
+  type MockHttpRequest,
+  type MockHttpResponse,
+} from '../test/httpMock'
 
 function makeRecord(
   id: string,
@@ -37,51 +35,94 @@ function makeRecord(
 /** Small in-memory stand-in for the five resume endpoints used by the UI. */
 class FakeResumeBackend {
   readonly records: ResumeRecord[]
-  readonly fetch: ReturnType<typeof vi.fn>
 
   constructor(records: ResumeRecord[] = []) {
     this.records = records
-    this.fetch = vi.fn(async (input: unknown, init: RequestInit = {}) => {
-      const url = String(input)
-      const method = init.method ?? 'GET'
-      const body = init.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {}
+  }
 
-      if (url === '/api/v1/resumes/' && method === 'GET') {
-        return json(this.records)
-      }
-      if (url === '/api/v1/resumes/' && method === 'POST') {
-        const created = makeRecord(
-          `resume-${this.records.length + 1}`,
-          body.content as unknown as ResumeDocument,
-          { title: String(body.title), updated_at: '2026-01-03T00:00:00Z' },
-        )
-        this.records.unshift(created)
-        return json(created, 201)
-      }
+  respond(request: MockHttpRequest): MockHttpResponse {
+    const body = request.data
+      ? (JSON.parse(String(request.data)) as Record<string, unknown>)
+      : {}
 
-      const id = decodeURIComponent(url.split('/').pop() ?? '')
-      const index = this.records.findIndex((item) => item.id === id)
-      if (index === -1) return json({ detail: 'Resume not found.' }, 404)
-
-      if (method === 'GET') return json(this.records[index])
-      if (method === 'PATCH') {
-        this.records[index] = {
-          ...this.records[index],
-          ...(body.title === undefined ? {} : { title: String(body.title) }),
-          ...(body.content === undefined
-            ? {}
-            : { content: body.content as Record<string, unknown> }),
-          updated_at: '2026-01-04T00:00:00Z',
-        }
-        return json(this.records[index])
+    if (request.url === '/api/v1/templates/' && request.method === 'GET') {
+      return {
+        data: [
+          {
+            id: 'template-1',
+            name: 'Minimal ATS',
+            slug: 'minimal-ats',
+            description: 'Parser-friendly single column.',
+            category: 'ATS',
+            preview: {},
+            config: {},
+            is_active: true,
+            created_at: '2026-01-01T00:00:00Z',
+            updated_at: '2026-01-01T00:00:00Z',
+          },
+          {
+            id: 'template-2',
+            name: 'Professional',
+            slug: 'professional',
+            description: 'Balanced professional layout.',
+            category: 'Professional',
+            preview: {},
+            config: {},
+            is_active: true,
+            created_at: '2026-01-01T00:00:00Z',
+            updated_at: '2026-01-01T00:00:00Z',
+          },
+          {
+            id: 'template-3',
+            name: 'Technical',
+            slug: 'technical',
+            description: 'Structured technical layout.',
+            category: 'Technical',
+            preview: {},
+            config: {},
+            is_active: true,
+            created_at: '2026-01-01T00:00:00Z',
+            updated_at: '2026-01-01T00:00:00Z',
+          },
+        ],
       }
-      if (method === 'DELETE') {
-        this.records.splice(index, 1)
-        return new Response(null, { status: 204 })
-      }
+    }
 
-      return json({ detail: 'Method not allowed' }, 405)
-    })
+    if (request.url === '/api/v1/resumes/' && request.method === 'GET') {
+      return { data: this.records }
+    }
+    if (request.url === '/api/v1/resumes/' && request.method === 'POST') {
+      const created = makeRecord(
+        `resume-${this.records.length + 1}`,
+        body.content as unknown as ResumeDocument,
+        { title: String(body.title), updated_at: '2026-01-03T00:00:00Z' },
+      )
+      this.records.unshift(created)
+      return { status: 201, data: created }
+    }
+
+    const id = decodeURIComponent(request.url.split('/').pop() ?? '')
+    const index = this.records.findIndex((item) => item.id === id)
+    if (index === -1) return { status: 404, data: { detail: 'Resume not found.' } }
+
+    if (request.method === 'GET') return { data: this.records[index] }
+    if (request.method === 'PATCH') {
+      this.records[index] = {
+        ...this.records[index],
+        ...(body.title === undefined ? {} : { title: String(body.title) }),
+        ...(body.content === undefined
+          ? {}
+          : { content: body.content as Record<string, unknown> }),
+        updated_at: '2026-01-04T00:00:00Z',
+      }
+      return { data: this.records[index] }
+    }
+    if (request.method === 'DELETE') {
+      this.records.splice(index, 1)
+      return { status: 204 }
+    }
+
+    return { status: 405, data: { detail: 'Method not allowed' } }
   }
 }
 
@@ -117,14 +158,10 @@ beforeEach(() => {
   })
 })
 
-afterEach(() => {
-  vi.unstubAllGlobals()
-})
-
 describe('resume flows through the API repository', () => {
   it('creates a backend resume and opens it in the editor', async () => {
     const backend = new FakeResumeBackend()
-    vi.stubGlobal('fetch', backend.fetch)
+    const http = mockHttp((request) => backend.respond(request))
 
     const { router } = renderAt('/')
     expect(await screen.findByText('No resumes yet')).toBeInTheDocument()
@@ -134,36 +171,40 @@ describe('resume flows through the API repository', () => {
     expect(backend.records).toHaveLength(1)
     const id = router.state.location.pathname.split('/').pop() ?? ''
     expect(await screen.findByRole('button', { name: `Rename ${backend.records[0].title}` })).toBeInTheDocument()
-    expect(backend.fetch).toHaveBeenCalledWith(
-      `/api/v1/resumes/${id}`,
-      expect.objectContaining({ method: 'GET' }),
+    expect(http.requests).toContainEqual(
+      expect.objectContaining({
+        url: `/api/v1/resumes/${id}`,
+        method: 'GET',
+      }),
     )
   })
 
   it('autosaves an editor change with PATCH and shows it on the dashboard', async () => {
     const document = createBlankDocument('Autosave me')
     const backend = new FakeResumeBackend([makeRecord('resume-1', document)])
-    vi.stubGlobal('fetch', backend.fetch)
+    const http = mockHttp((request) => backend.respond(request))
 
     renderAt('/resume/resume-1')
     await screen.findByRole('button', { name: /Rename Autosave me/ })
-    await userEvent.click(screen.getByRole('button', { name: 'modern' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Technical' }))
 
     await waitFor(() => expect(useDocumentStore.getState().saveStatus).toBe('saved'), {
       timeout: 3000,
     })
-    expect((backend.records[0].content as { template: { id: string } }).template.id).toBe('modern')
+    expect((backend.records[0].content as { template: { id: string } }).template.id).toBe('technical')
 
-    expect(backend.fetch).toHaveBeenCalledWith(
-      '/api/v1/resumes/resume-1',
-      expect.objectContaining({ method: 'PATCH' }),
+    expect(http.requests).toContainEqual(
+      expect.objectContaining({
+        url: '/api/v1/resumes/resume-1',
+        method: 'PATCH',
+      }),
     )
   })
 
   it('deletes through the API and offers no restore action', async () => {
     const document = createBlankDocument('Delete me')
     const backend = new FakeResumeBackend([makeRecord('resume-1', document)])
-    vi.stubGlobal('fetch', backend.fetch)
+    mockHttp((request) => backend.respond(request))
 
     renderAt('/')
     await screen.findByRole('link', { name: 'Open Delete me' })
@@ -176,8 +217,7 @@ describe('resume flows through the API repository', () => {
   })
 
   it('shows a retryable error when the backend list request fails', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(json({ detail: 'Server error' }, 500))
-    vi.stubGlobal('fetch', fetchMock)
+    mockHttp({ status: 500, data: { detail: 'Server error' } })
 
     renderAt('/')
 

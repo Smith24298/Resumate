@@ -1,3 +1,10 @@
+"""Authentication business logic.
+
+Passwords are hashed with Argon2 through `security.py`; access JWTs are minted
+in `tokens.py`; refresh tokens are random strings stored only as SHA-256 hashes.
+Rotation revokes the old row and detects reuse by revoking the whole family.
+"""
+
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid7
 
@@ -85,8 +92,7 @@ def store_refresh_token(
         user_id=user_id,
         family_id=family_id or uuid7(),
         token_hash=hash_refresh_token(raw_token),
-        expires_at=datetime.now(UTC)
-        + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+        expires_at=datetime.now(UTC) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
     )
 
     db.add(token_record)
@@ -147,11 +153,7 @@ def rotate_refresh_token(
 
     token_hash = hash_refresh_token(raw_token)
 
-    token_record = db.scalar(
-        select(RefreshToken)
-        .where(RefreshToken.token_hash == token_hash)
-        .with_for_update()
-    )
+    token_record = db.scalar(select(RefreshToken).where(RefreshToken.token_hash == token_hash).with_for_update())
 
     if token_record is None:
         raise ValueError("Invalid refresh token")
@@ -172,11 +174,7 @@ def rotate_refresh_token(
         family_id=token_record.family_id,
     )
 
-    new_record = db.scalar(
-        select(RefreshToken).where(
-            RefreshToken.token_hash == hash_refresh_token(new_token)
-        )
-    )
+    new_record = db.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(new_token)))
 
     token_record.replaced_by_token_id = new_record.id
 
@@ -213,9 +211,7 @@ def logout_user(db: Session, raw_token: str | None) -> bool:
 
     token_hash = hash_refresh_token(raw_token)
 
-    token_record = db.scalar(
-        select(RefreshToken).where(RefreshToken.token_hash == token_hash)
-    )
+    token_record = db.scalar(select(RefreshToken).where(RefreshToken.token_hash == token_hash))
 
     if token_record is None:
         return False

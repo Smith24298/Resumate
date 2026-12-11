@@ -1,3 +1,9 @@
+// Owns authentication state for the SPA.
+//
+// Startup uses a non-secret localStorage hint to decide whether to call
+// `/users/me` (with one shared refresh retry). Login/register/refresh set the
+// hint; logout, expiry or a failed refresh clear auth state. JWTs stay in
+// backend-managed HttpOnly cookies and are never read here.
 import {
   useCallback,
   useEffect,
@@ -133,6 +139,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return serverError
   }, [showNotice])
 
+  const endLocalSession = useCallback(
+    (nextNotice?: AuthNotice) => {
+      restorePromise.current = Promise.resolve(false)
+      clearSessionHint()
+      setUser(null)
+      setStatus('unauthenticated')
+      if (nextNotice) showNotice(nextNotice)
+    },
+    [showNotice],
+  )
+
   const refreshSession = useCallback(async (): Promise<boolean> => {
     try {
       const refreshedUser = await refreshSessionOnce()
@@ -160,6 +177,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       register,
       login,
       logout,
+      endLocalSession,
       refreshSession,
       restoreSession,
       showNotice,
@@ -172,6 +190,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       register,
       login,
       logout,
+      endLocalSession,
       refreshSession,
       restoreSession,
       showNotice,

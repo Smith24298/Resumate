@@ -33,6 +33,11 @@ def test_user(db_session):
 def resume_content():
     return {
         "schemaVersion": 1,
+        "meta": {"title": "My Resume"},
+        "template": {
+            "id": "professional",
+            "options": {"fontSize": 10, "margin": "normal", "accent": "#176F62"},
+        },
         "sections": [
             {
                 "id": "experience",
@@ -40,7 +45,7 @@ def resume_content():
                 "shape": "entries",
                 "title": "Experience",
                 "visible": True,
-                "data": [],
+                "data": {"items": []},
             }
         ],
     }
@@ -189,6 +194,7 @@ def test_update_resume_content_only(
 ):
     new_content = {
         "schemaVersion": 1,
+        "meta": {"title": "My Resume"},
         "sections": [],
     }
 

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
+import { AlertCircle } from 'lucide-react';
 import type { ResumeDocument } from '../../model/document';
-import { getValidatedDocument } from '../../model/validation';
+import { getValidatedDocument, validateDocument } from '../../model/validation';
 import type { PreviewMode } from './types';
 import { PreviewToolbar } from './PreviewToolbar';
 import { ResumePreview } from './ResumePreview';
@@ -21,6 +22,8 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({
   const [zoom, setZoom] = useState<number>(0.80);
   const [copiedJson, setCopiedJson] = useState(false);
   const validatedDocument = useMemo(() => getValidatedDocument(document), [document]);
+  const validationErrors = useMemo(() => validateDocument(document), [document]);
+  const hasValidationErrors = Object.keys(validationErrors).length > 0;
 
   const handleCopyJson = async () => {
     if (!validatedDocument) return;
@@ -62,6 +65,24 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({
 
       {/* Main View Area */}
       <div className="flex-1 overflow-auto p-4 md:p-8 flex justify-center items-start">
+        {hasValidationErrors && (
+          <div className="w-full max-w-2xl mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+            <div className="flex items-start gap-2">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <div>
+                <p className="font-medium">Cannot export — fix the validation errors below</p>
+                <ul className="mt-1 list-disc space-y-1 pl-4">
+                  {Object.entries(validationErrors).map(([sectionId, fields]) => (
+                    <li key={sectionId}>
+                      <span className="font-semibold">{sectionId}:</span>{' '}
+                      {Object.values(fields).join(', ')}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        )}
         {mode === 'preview' ? (
           <div className="py-2 flex justify-center w-full max-w-2xl">
             <ResumePreview document={document} zoom={zoom} />

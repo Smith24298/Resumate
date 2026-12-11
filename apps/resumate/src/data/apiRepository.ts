@@ -64,7 +64,14 @@ function summaryFromRecord(record: ResumeRecord): ResumeSummary {
   }
 }
 
-/** Persists the editor document in the backend's resume `content` JSON column. */
+/**
+ * Backend-backed repository.
+ *
+ * The canonical editor document lives in the resume `content` JSON column; the
+ * backend `title` column stays authoritative for display. Document reads run
+ * through `migrateDocument`, so older stored documents are upgraded before
+ * reaching the editor.
+ */
 export class ApiResumeRepository implements ResumeRepository {
   async list(): Promise<ResumeSummary[]> {
     const records = await resumeApi.list()

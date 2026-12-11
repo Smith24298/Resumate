@@ -102,10 +102,10 @@ export function EditorShell({ resumeId }: { resumeId: string }) {
 
         {/* Preview */}
         <div
-          className="shrink-0 overflow-hidden border-l border-border-hairline"
+          className="shrink-0 border-l border-border-hairline"
           style={{ width: previewWidth }}
         >
-          <div className="h-full min-w-0 p-3">
+          <div className="h-full min-w-0 p-3 overflow-x-auto">
             <PreviewPanel document={doc} className="h-full min-w-0" />
           </div>
         </div>
@@ -128,7 +128,7 @@ export function EditorShell({ resumeId }: { resumeId: string }) {
 
           {mobileTab === "preview" && (
             <div className="h-full overflow-auto p-3">
-              <PreviewPanel document={doc} className="min-h-[700px] w-full" />
+              <PreviewPanel document={doc} className="min-h-[60vh] w-full" />
             </div>
           )}
         </div>

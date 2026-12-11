@@ -5,7 +5,9 @@ import pytest
 from pydantic import ValidationError
 
 from app.modules.resumes.schemas import (
+    MAX_RESUME_CONTENT_BYTES,
     ResumeCreate,
+    ResumeExportRequest,
     ResumeResponse,
     ResumeUpdate,
 )
@@ -15,6 +17,11 @@ from app.modules.resumes.schemas import (
 def valid_resume_content():
     return {
         "schemaVersion": 1,
+        "meta": {"title": "My Resume"},
+        "template": {
+            "id": "professional",
+            "options": {"fontSize": 10, "margin": "normal", "accent": "#176F62"},
+        },
         "sections": [
             {
                 "id": "experience",
@@ -22,7 +29,7 @@ def valid_resume_content():
                 "shape": "entries",
                 "title": "Experience",
                 "visible": True,
-                "data": [],
+                "data": {"items": []},
             }
         ],
     }
@@ -163,3 +170,159 @@ def test_resume_response_from_attributes(valid_resume_content):
     assert response.content == valid_resume_content
     assert response.created_at == now
     assert response.updated_at == now
+
+
+# --------------------------------------------------
+# Canonical document validation
+# --------------------------------------------------
+
+
+def test_resume_create_rejects_document_without_meta(valid_resume_content):
+    content = dict(valid_resume_content)
+    content.pop("meta")
+
+    with pytest.raises(ValidationError, match="canonical resume schema"):
+        ResumeCreate(title="My Resume", content=content)
+
+
+def test_resume_create_rejects_invalid_section_shape(valid_resume_content):
+    content = {
+        **valid_resume_content,
+        "sections": [
+            {
+                "id": "experience",
+                "preset": "experience",
+                "shape": "entries",
+                "title": "Experience",
+                "visible": True,
+                # Entries must nest their items; a bare list must not be stored.
+                "data": [],
+            }
+        ],
+    }
+
+    with pytest.raises(ValidationError, match="canonical resume schema"):
+        ResumeCreate(title="My Resume", content=content)
+
+
+def test_resume_create_rejects_unsupported_section_type(valid_resume_content):
+    content = {
+        **valid_resume_content,
+        "sections": [
+            {
+                "id": "custom",
+                "preset": "custom",
+                "shape": "script",
+                "title": "Custom",
+                "visible": True,
+                "data": {},
+            }
+        ],
+    }
+
+    with pytest.raises(ValidationError, match="canonical resume schema"):
+        ResumeCreate(title="My Resume", content=content)
+
+
+def test_resume_create_rejects_unsafe_rich_text_link(valid_resume_content):
+    content = {
+        **valid_resume_content,
+        "sections": [
+            {
+                "id": "summary",
+                "preset": "summary",
+                "shape": "richtext",
+                "title": "Summary",
+                "visible": True,
+                "data": {
+                    "body": {
+                        "type": "doc",
+                        "content": [
+                            {
+                                "type": "paragraph",
+                                "content": [
+                                    {
+                                        "type": "text",
+                                        "text": "click",
+                                        "marks": [
+                                            {
+                                                "type": "link",
+                                                "attrs": {"href": "javascript:alert(1)"},
+                                            }
+                                        ],
+                                    }
+                                ],
+                            }
+                        ],
+                    }
+                },
+            }
+        ],
+    }
+
+    with pytest.raises(ValidationError, match="canonical resume schema"):
+        ResumeCreate(title="My Resume", content=content)
+
+
+def test_resume_create_preserves_empty_strings_nulls_and_extra_keys(
+    valid_resume_content,
+):
+    content = {
+        **valid_resume_content,
+        "sections": [
+            {
+                "id": "summary",
+                "preset": "summary",
+                "shape": "richtext",
+                "title": "Summary",
+                "visible": True,
+                "extraSectionKey": "kept",
+                "data": {
+                    "body": {
+                        "type": "doc",
+                        "content": [
+                            {
+                                "type": "paragraph",
+                                "content": [{"type": "text", "text": "Hello"}],
+                            }
+                        ],
+                    },
+                    "extraDataKey": None,
+                },
+            }
+        ],
+        "customRootKey": "",
+    }
+
+    resume = ResumeCreate(title="My Resume", content=content)
+
+    # Validation must never silently normalise away empty strings, nulls, or
+    # forward-compatible extension keys.
+    assert resume.content == content
+
+
+def test_resume_create_rejects_oversized_content(valid_resume_content):
+    content = {
+        **valid_resume_content,
+        "meta": {"title": "x" * MAX_RESUME_CONTENT_BYTES},
+    }
+
+    with pytest.raises(ValidationError, match="no larger than"):
+        ResumeCreate(title="My Resume", content=content)
+
+
+def test_resume_update_validates_content(valid_resume_content):
+    with pytest.raises(ValidationError, match="canonical resume schema"):
+        ResumeUpdate(content={"schemaVersion": 1})
+
+
+def test_resume_export_request_validates_content(valid_resume_content):
+    valid = ResumeExportRequest(
+        title="Export",
+        content=valid_resume_content,
+    )
+
+    assert valid.content == valid_resume_content
+
+    with pytest.raises(ValidationError, match="canonical resume schema"):
+        ResumeExportRequest(title="Export", content={"schemaVersion": 1})

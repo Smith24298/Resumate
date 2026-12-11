@@ -1,3 +1,5 @@
+// Storage-agnostic repository contract consumed by pages and the Zustand store.
+// ApiResumeRepository is the production implementation.
 import type { ResumeDocument } from '../model/schema'
 
 export interface ResumeSummary {

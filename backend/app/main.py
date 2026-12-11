@@ -1,3 +1,11 @@
+"""FastAPI application entry point.
+
+`app.main:app` is the object uvicorn serves. This module only builds the app,
+mounts the versioned API router, and exposes the unauthenticated `/health`
+probe. There is no CORS middleware by design: the SPA and API share an origin,
+and cookie-authenticated mutations enforce same-origin checks in the routers.
+"""
+
 from fastapi import FastAPI
 
 from app.api.router import api_router

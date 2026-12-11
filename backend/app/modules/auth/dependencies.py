@@ -1,3 +1,10 @@
+"""Cross-cutting auth dependencies.
+
+`require_same_origin` protects cookie-authenticated mutations.
+`get_current_user` decodes the access JWT from its HttpOnly cookie and resolves
+the database user. Inactive-account enforcement lives in the resume dependency.
+"""
+
 from urllib.parse import urlsplit
 from uuid import UUID
 
@@ -19,15 +26,7 @@ def _normalized_origin(origin: str) -> tuple[str, str, int] | None:
     except ValueError:
         return None
 
-    if (
-        parsed.scheme not in {"http", "https"}
-        or hostname is None
-        or parsed.username is not None
-        or parsed.password is not None
-        or parsed.path not in ("", "/")
-        or parsed.query
-        or parsed.fragment
-    ):
+    if parsed.scheme not in {"http", "https"} or hostname is None or parsed.username is not None or parsed.password is not None or parsed.path not in ("", "/") or parsed.query or parsed.fragment:
         return None
 
     effective_port = port or (443 if parsed.scheme == "https" else 80)

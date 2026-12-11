@@ -1,3 +1,9 @@
+"""Resume ownership checks shared by resume service calls.
+
+A missing row and a row owned by someone else are intentionally
+indistinguishable: both raise `ResumeAccessError`, which routes map to 404.
+"""
+
 from uuid import UUID
 
 from app.modules.resumes.models import Resume

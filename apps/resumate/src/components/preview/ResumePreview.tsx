@@ -1,8 +1,8 @@
-import React, { useRef, useEffect, useState } from 'react';
+
+import React, { useRef, useEffect, useState, useMemo } from 'react';
 import type { ResumeDocument } from '../../model/document';
 import { A4_WIDTH_PX, A4_HEIGHT_PX } from './types';
-import { Classic } from './templates/Classic';
-import { Modern } from './templates/Modern';
+import { renderTemplate } from './templates/registry';
 
 export interface ResumePreviewProps {
   document: ResumeDocument;
@@ -18,52 +18,87 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
   showDraftBadge = true,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [contentHeight, setContentHeight] = useState<number>(A4_HEIGHT_PX);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+
+  const [contentHeight, setContentHeight] = useState(A4_HEIGHT_PX);
+  const [availableSize, setAvailableSize] = useState({
+    width: 0,
+    height: 0,
+  });
 
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
+    const canvas = containerRef.current;
+    const wrapper = wrapperRef.current;
+    const viewport = wrapper?.parentElement;
 
-    const updateHeight = () => {
-      setContentHeight(el.scrollHeight);
+    if (!canvas || !viewport) return;
+
+    const updateMeasurements = () => {
+      setContentHeight(canvas.scrollHeight);
+      setAvailableSize({
+        width: viewport.clientWidth,
+        height: viewport.clientHeight,
+      });
     };
 
-    updateHeight();
+    const observer = new ResizeObserver(updateMeasurements);
 
-    const observer = new ResizeObserver(() => {
-      updateHeight();
-    });
+    observer.observe(canvas);
+    observer.observe(viewport);
 
-    observer.observe(el);
+    updateMeasurements();
+
     return () => observer.disconnect();
   }, [document]);
 
+  // Calculate the scale using BOTH available width and height.
+  const fitZoom = useMemo(() => {
+    const { width, height } = availableSize;
+
+    if (width <= 0 || height <= 0) return zoom;
+
+    const widthScale = width / A4_WIDTH_PX;
+    const heightScale = height / contentHeight;
+
+    return Math.min(zoom, widthScale, heightScale);
+  }, [zoom, availableSize, contentHeight]);
+
+  const scaledWidth = A4_WIDTH_PX * fitZoom;
+  const scaledHeight = contentHeight * fitZoom;
+
   const numPageBreaks = Math.floor(contentHeight / A4_HEIGHT_PX);
-  const pageBreakIndices = Array.from({ length: numPageBreaks }, (_, i) => i + 1);
+
+  const pageBreakIndices = Array.from(
+    { length: numPageBreaks },
+    (_, i) => i + 1,
+  );
 
   const templateId = (document.template?.id || 'classic').toLowerCase();
   const options = document.template.options;
 
-  const TemplateComponent = templateId === 'modern' ? Modern : Classic;
-
   return (
     <div
-      className={`relative inline-block transition-transform duration-150 ease-out origin-top ${className}`}
+      ref={wrapperRef}
+      className={`relative mx-auto transition-[width,height] duration-150 ease-out ${className}`}
       style={{
-        transform: `scale(${zoom})`,
+        width: `${scaledWidth}px`,
+        height: `${scaledHeight}px`,
+        flexShrink: 0,
       }}
     >
       {/* A4 Paper Canvas */}
       <div
         ref={containerRef}
         id="resume-a4-canvas"
-        className="relative bg-white text-slate-900 shadow-2xl transition-all select-text print:shadow-none print:m-0"
+        className="absolute left-0 top-0 relative bg-white text-slate-900 shadow-2xl select-text print:shadow-none print:m-0"
         style={{
           width: `${A4_WIDTH_PX}px`,
           minHeight: `${A4_HEIGHT_PX}px`,
+          transform: `scale(${fitZoom})`,
+          transformOrigin: 'top left',
         }}
-      > 
-        {/* Pinned Draft Preview Badge */}
+      >
+        {/* Draft Preview Badge */}
         {showDraftBadge && (
           <div
             className="absolute top-3 right-3 z-20 pointer-events-none flex items-center gap-1.5 px-2.5 py-1 rounded bg-amber-500/10 border border-amber-500/30 text-amber-800 text-[11px] font-mono font-medium shadow-xs print:hidden"
@@ -74,7 +109,7 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
           </div>
         )}
 
-        {/* Dynamic Page Break Dashed Lines */}
+        {/* Page Break Indicators */}
         {pageBreakIndices.map((pageNumber) => (
           <div
             key={`page-break-${pageNumber}`}
@@ -88,8 +123,8 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
           </div>
         ))}
 
-        {/* Isolated Template Component */}
-        <TemplateComponent document={document} options={options} />
+        {/* Resume Template */}
+        {renderTemplate(templateId, { document, options })}
       </div>
     </div>
   );

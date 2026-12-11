@@ -62,30 +62,20 @@ def test_login_success(client, db_session):
     assert cookies["access_token"]["samesite"] == "lax"
     assert cookies["refresh_token"]["samesite"] == "lax"
     assert bool(cookies["access_token"]["secure"]) == (settings.APP_ENV == "production")
-    assert bool(cookies["refresh_token"]["secure"]) == (
-        settings.APP_ENV == "production"
-    )
+    assert bool(cookies["refresh_token"]["secure"]) == (settings.APP_ENV == "production")
 
     # Both cookie paths are shared with the logout deletion path.
     assert cookies["refresh_token"]["path"] == "/"
     assert cookies["access_token"]["path"] == "/"
     assert not cookies["refresh_token"]["domain"]
     assert not cookies["access_token"]["domain"]
-    assert int(cookies["access_token"]["max-age"]) == (
-        settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
-    )
-    assert int(cookies["refresh_token"]["max-age"]) == (
-        settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60
-    )
+    assert int(cookies["access_token"]["max-age"]) == (settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60)
+    assert int(cookies["refresh_token"]["max-age"]) == (settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60)
 
     # Verify that only the hash is stored in the database.
     raw_refresh_token = response.cookies["refresh_token"]
 
-    stored_token = db_session.scalar(
-        select(RefreshToken).where(
-            RefreshToken.token_hash == hash_refresh_token(raw_refresh_token)
-        )
-    )
+    stored_token = db_session.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(raw_refresh_token)))
 
     assert stored_token is not None
     assert stored_token.token_hash != raw_refresh_token
@@ -179,9 +169,7 @@ def test_failed_login_does_not_create_refresh_token(client, db_session, password
     register_test_user(client)
 
     before_count = len(db_session.scalars(select(RefreshToken)).all())
-    email = (
-        "smith@example.com" if password.startswith("Wrong") else "missing@example.com"
-    )
+    email = "smith@example.com" if password.startswith("Wrong") else "missing@example.com"
     response = client.post(
         "/api/v1/auth/login",
         json={"email": email, "password": password},

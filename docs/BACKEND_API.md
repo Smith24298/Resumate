@@ -6,7 +6,9 @@ Base prefix observed: `/api/v1`
 
 ## Current frontend integration
 
-The frontend consumes authentication, `/users/me`, and resume CRUD. Analysis and PDF export are not currently exposed by the backend router.
+The frontend consumes authentication, profile and appearance preferences,
+resume CRUD, the template registry, and PDF export. Job analysis is not currently
+exposed by the backend router.
 
 ## Authentication and profile routes observed
 
@@ -18,6 +20,11 @@ The frontend consumes authentication, `/users/me`, and resume CRUD. Analysis and
 | POST | `/api/v1/auth/refresh-token` | Rotate/refresh session tokens |
 | POST | `/api/v1/auth/logout` | Revoke refresh-token family and clear cookies |
 | GET | `/api/v1/users/me` | Return current authenticated user |
+| PATCH | `/api/v1/users/me` | Update the editable profile (`full_name`) |
+| POST | `/api/v1/users/me/change-password` | Change the password and revoke all refresh tokens |
+| GET | `/api/v1/users/me/preferences` | Read the appearance preference (`light`, `dark`, `system`) |
+| PATCH | `/api/v1/users/me/preferences` | Persist the appearance preference |
+| GET | `/api/v1/templates/` | List active resume templates |
 
 ## Authentication behavior observed
 
@@ -42,6 +49,36 @@ Verify exact response schemas, status codes, cookie names, cookie paths, expiry 
 - Do not refresh on arbitrary network errors or 5xx responses.
 - Logout must clear frontend auth state even if the logout request fails, while surfacing the request failure appropriately.
 
+## Resume Import Review API
+
+Resume import review is implemented in `app/modules/resumes/routes.py` and
+registered at `/api/v1/resumes/imports`. All routes require the access-token
+cookie and scope every query to the authenticated user's ID.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/v1/resumes/imports` | Create an import from an uploaded PDF/DOCX file (201) |
+| GET | `/api/v1/resumes/imports/{import_id}` | Retrieve one owned import review |
+| PATCH | `/api/v1/resumes/imports/{import_id}/review` | Persist review selections and field edits |
+| POST | `/api/v1/resumes/imports/{import_id}/confirm` | Confirm import and create a canonical resume |
+
+Request shapes:
+
+- `POST`: `multipart/form-data` with `file` field (PDF or DOCX).
+- `PATCH`: `{ "sections": ReviewSection[], "warnings?": ReviewWarning[] }`; section
+  IDs must match the stored review. Only `selected` and editable field `value`
+  may change.
+
+Response shape for `POST`/`GET`: `ResumeImportResponse` with `import_id`,
+`status`, `source`, `sections`, `warnings`, `resume_id`, timestamps.
+
+Response shape for `PATCH`: `ReviewPatchResponse` (same as `ResumeImportResponse`).
+
+Response shape for `POST /confirm`: `ResumeResponse` (`id`, `title`, `content`,
+`user_id`, timestamps).
+
+---
+
 ## Resume API
 
 Resume CRUD is implemented in `app/modules/resumes/routes.py` and registered at `/api/v1/resumes`. All routes require the access-token cookie and scope every query to the authenticated user's ID.
@@ -61,21 +98,51 @@ Request shapes:
 - `POST`: `{ "title": string (1-255), "content": non-empty JSON object }`; both fields are required.
 - `PATCH`: `{ "title"?: string (1-255), "content"?: non-empty JSON object }`; at least one field is required and explicit `null` values are rejected.
 
-The backend validates that `content` is a non-empty JSON-serializable object.
-It does not normalize resume content into a canonical schema or enforce a
-serialized-size limit. The frontend performs its own document migration and
-validation before persisting editor content. Unknown keys within `content` are
-accepted.
+The backend validates that `content` is a non-empty JSON-serializable object and
+runs the canonical `validate_resume_document()` contract used by the editor and
+PDF exporter. Malformed structures, unknown section shapes, invalid rich-text
+nodes, unsafe URLs, and invalid IDs are rejected with structured validation
+errors. Explicit `""` and `null` optional values are preserved. Serialized
+content is capped at `MAX_RESUME_CONTENT_BYTES` (256 KiB). Unknown top-level
+extension keys are accepted and preserved.
 
 Response shape: `{ id, user_id, title, content, created_at, updated_at }`.
 
-## Job analysis and PDF export
+## Profile, password, and appearance preferences
 
-Neither job analysis nor PDF export is currently available over HTTP. The
-analysis router is not included by `app/api/router.py`, and
-`app/modules/resumes/routes.py` does not define a PDF route. Do not rely on
-their schemas or internal module code as a published API contract until routes
-are registered and covered by tests.
+All routes below require the access-token cookie. Mutating routes also require a
+same-origin request, matching the auth mutation routes.
+
+- `PATCH /api/v1/users/me` accepts exactly `{ "full_name": string }` and rejects
+  any other field (email, IDs, timestamps, etc.) with a validation error. The
+  response is the same `UserResponse` shape as `GET /users/me`.
+- `POST /api/v1/users/me/change-password` accepts
+  `{ "current_password": string, "new_password": string }`. It verifies the
+  current password, enforces the shared password policy, rejects reusing the
+  current password, rehashes with Argon2id, revokes every active refresh token
+  for the user, and clears the auth cookies. It returns
+  `{ "message": string, "reauthentication_required": true }`; the user must sign
+  in again. No email reset/reset-link flow exists.
+- `GET /api/v1/users/me/preferences` returns `{ "theme": "light" | "dark" | "system" }`,
+  defaulting to `system`. `PATCH` accepts the same shape. Preferences are stored
+  in PostgreSQL (`user_preferences`, one row per user).
+
+## Templates
+
+`GET /api/v1/templates/` returns active templates from the database as
+`{ id, name, slug, description, category, preview, config, is_active, created_at, updated_at }`.
+The backend seeds three templates idempotently by slug: `minimal-ats`,
+`professional`, and `technical`. Metadata lives in the database; the frontend
+maps slugs to React rendering components, so no executable code is stored in the
+database. The route is public and returns only `is_active = true` rows.
+
+
+## Job analysis
+
+Job analysis is not currently available over HTTP. The analysis router is not
+included by `app/api/router.py`. Do not rely on its schemas or internal module
+code as a published API contract until routes are registered and covered by
+tests. PDF export is registered and documented below.
 
 ## Contract change process
 

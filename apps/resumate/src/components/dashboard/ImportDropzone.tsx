@@ -1,10 +1,16 @@
 import { useState, type DragEvent } from 'react'
-import { FileJson, Upload } from 'lucide-react'
+import { FileJson, FileUp, Upload } from 'lucide-react'
 import { formatMigrationIssues, migrateDocument } from '../../model/migrate'
 import type { ResumeDocument } from '../../model/schema'
 
 export interface ImportDropzoneProps {
   onImported: (document: ResumeDocument) => Promise<void>
+  onFileImported?: (file: File) => Promise<void>
+  accept?: string
+  title?: string
+  hint?: string
+  kindLabel?: string
+  busyLabel?: string
 }
 
 async function readFile(file: File): Promise<string> {
@@ -17,7 +23,15 @@ async function readFile(file: File): Promise<string> {
   })
 }
 
-export function ImportDropzone({ onImported }: ImportDropzoneProps) {
+export function ImportDropzone({
+  onImported,
+  onFileImported,
+  accept = 'application/json,.json',
+  title = 'Choose a JSON file or drop it here',
+  hint = 'A new resume is created; nothing is overwritten.',
+  kindLabel = 'Exported Resumate documents use schema version 1.',
+  busyLabel = 'Importing...',
+}: ImportDropzoneProps) {
   const [errors, setErrors] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [dragging, setDragging] = useState(false)
@@ -27,6 +41,11 @@ export function ImportDropzone({ onImported }: ImportDropzoneProps) {
     setErrors([])
     setBusy(true)
     try {
+      if (onFileImported) {
+        await onFileImported(file)
+        return
+      }
+
       let parsed: unknown
       try {
         parsed = JSON.parse(await readFile(file))
@@ -67,14 +86,14 @@ export function ImportDropzone({ onImported }: ImportDropzoneProps) {
           dragging ? 'border-primary-teal bg-soft-mint' : 'border-border-hairline bg-warm-off-white'
         }`}
       >
-        <Upload className="h-5 w-5 text-primary-teal" />
+        {onFileImported ? <FileUp className="h-5 w-5 text-primary-teal" /> : <Upload className="h-5 w-5 text-primary-teal" />}
         <span className="font-headline text-sm font-semibold text-deep-evergreen">
-          {busy ? 'Importing...' : 'Choose a JSON file or drop it here'}
+          {busy ? busyLabel : title}
         </span>
-        <span className="text-xs text-secondary-text">A new resume is created; nothing is overwritten.</span>
+        <span className="text-xs text-secondary-text">{hint}</span>
         <input
           type="file"
-          accept="application/json,.json"
+          accept={accept}
           className="sr-only"
           disabled={busy}
           onChange={(event) => void handleFile(event.target.files?.[0])}
@@ -92,7 +111,7 @@ export function ImportDropzone({ onImported }: ImportDropzoneProps) {
       )}
       <p className="mt-3 flex items-center gap-1.5 text-[11px] text-secondary-text">
         <FileJson className="h-3.5 w-3.5" />
-        Exported Resumate documents use schema version 1.
+        {kindLabel}
       </p>
     </div>
   )

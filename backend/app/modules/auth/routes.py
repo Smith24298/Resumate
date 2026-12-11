@@ -1,3 +1,10 @@
+"""Authentication HTTP routes.
+
+Successful register/login/refresh write two HttpOnly cookies: a short-lived
+`access_token` JWT and a rotating `refresh_token`. Raw tokens never appear in
+the JSON response body; the browser receives only `UserResponse`.
+"""
+
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
@@ -70,9 +77,7 @@ def register_user_endpoint(
     response_model=UserResponse,
     dependencies=[Depends(require_same_origin)],
 )
-def login_user_endpoint(
-    payload: LoginRequest, response: Response, db: Session = Depends(get_db)
-) -> UserResponse:
+def login_user_endpoint(payload: LoginRequest, response: Response, db: Session = Depends(get_db)) -> UserResponse:
     """
     Endpoint to log in a user.
 
@@ -90,9 +95,7 @@ def login_user_endpoint(
     try:
         result = login_user(db, payload)
     except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password"
-        ) from e
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password") from e
 
     response.set_cookie(
         key="refresh_token",
@@ -100,10 +103,7 @@ def login_user_endpoint(
         httponly=True,
         secure=settings.APP_ENV == "production",
         samesite="lax",
-        max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS
-        * 24
-        * 60
-        * 60,  # Convert days to seconds
+        max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60,  # Convert days to seconds
         path="/",  # Set the path for the cookie
     )
 
