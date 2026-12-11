@@ -5,13 +5,12 @@ startup. The Playwright config always supplies an E2E-owned SQLite URL, and the
 guards below refuse to run against PostgreSQL or a production environment.
 """
 
-import json
 import os
-import uvicorn
-from datetime import UTC, datetime
 from os.path import abspath, dirname, join
-from sqlalchemy.engine import make_url
 from uuid import UUID
+
+import uvicorn
+from sqlalchemy.engine import make_url
 
 import app.modules.auth.models  # noqa: F401
 import app.modules.resumes.models  # noqa: F401
@@ -26,7 +25,7 @@ from app.modules.templates.services import seed_default_templates
 from app.modules.users.models import User
 
 currentDir = dirname(abspath(__file__))
-e2eDataDir = abspath(join(currentDir, '../../apps/resumate/node_modules/.cache/resumate-e2e'))
+e2eDataDir = abspath(join(currentDir, "../../apps/resumate/node_modules/.cache/resumate-e2e"))
 
 
 def _seed_import_review_data(db) -> UUID:
@@ -258,7 +257,10 @@ def _seed_import_review_data(db) -> UUID:
                                 "editable": True,
                                 "confidence": 0.9,
                                 "warning": None,
-                                "original_value": {"date": "2020-03-01", "precision": "month"},
+                                "original_value": {
+                                    "date": "2020-03-01",
+                                    "precision": "month",
+                                },
                                 "source_path": "data.workExperience[0].dates.start",
                             },
                             {
@@ -406,7 +408,10 @@ def _seed_import_review_data(db) -> UUID:
                                 "editable": True,
                                 "confidence": 0.9,
                                 "warning": None,
-                                "original_value": {"date": "2016-09-01", "precision": "month"},
+                                "original_value": {
+                                    "date": "2016-09-01",
+                                    "precision": "month",
+                                },
                                 "source_path": "data.education[0].dates.start",
                             },
                             {
@@ -419,7 +424,10 @@ def _seed_import_review_data(db) -> UUID:
                                 "editable": True,
                                 "confidence": 0.9,
                                 "warning": None,
-                                "original_value": {"date": "2020-05-15", "precision": "month"},
+                                "original_value": {
+                                    "date": "2020-05-15",
+                                    "precision": "month",
+                                },
                                 "source_path": "data.education[0].dates.end",
                             },
                             {
@@ -588,7 +596,10 @@ def _seed_import_review_data(db) -> UUID:
                                 "editable": True,
                                 "confidence": None,
                                 "warning": None,
-                                "original_value": {"years_of_experience": 6, "companies": 2},
+                                "original_value": {
+                                    "years_of_experience": 6,
+                                    "companies": 2,
+                                },
                                 "source_path": "data.employment_metrics",
                             },
                         ],

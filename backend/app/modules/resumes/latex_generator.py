@@ -26,15 +26,11 @@ LATEX_SPECIALS = {
 def escape_latex(text: str | None) -> str:
     if not text:
         return ""
-    return re.sub(
-        r"[\\&%$#_{}~^]", lambda m: LATEX_SPECIALS.get(m.group(0), m.group(0)), text
-    )
+    return re.sub(r"[\\&%$#_{}~^]", lambda m: LATEX_SPECIALS.get(m.group(0), m.group(0)), text)
 
 
 def is_safe_href(value: str) -> bool:
-    return bool(
-        re.match(r"^(https?:\/\/|mailto:)", value.strip(), re.I)
-    ) and not re.search(r"[\s{}]", value.strip())
+    return bool(re.match(r"^(https?:\/\/|mailto:)", value.strip(), re.I)) and not re.search(r"[\s{}]", value.strip())
 
 
 def format_date_range(range_obj: dict[str, Any] | None) -> str:
@@ -71,31 +67,19 @@ def rich_text_to_latex(node: Any) -> str:
                 elif mark_type == "underline":
                     output = f"\\uline{{{output}}}"
                 elif mark_type == "link":
-                    attrs = (
-                        mark.get("attrs") if isinstance(mark.get("attrs"), dict) else {}
-                    )
+                    attrs = mark.get("attrs") if isinstance(mark.get("attrs"), dict) else {}
                     href = str(attrs.get("href") or "")
                     if is_safe_href(href):
                         output = f"\\href{{{escape_latex(href)}}}{{{output}}}"
             return output
 
-        children = "".join(
-            render(child)
-            for child in (current.get("content") or [])
-            if isinstance(child, dict)
-        )
+        children = "".join(render(child) for child in (current.get("content") or []) if isinstance(child, dict))
         if node_type == "paragraph":
             return f"{children}\n\n" if children else ""
         if node_type == "bulletList":
-            return (
-                f"\\begin{{itemize}}[leftmargin=*,noitemsep]\n"
-                f"{children}\\end{{itemize}}\n"
-            )
+            return f"\\begin{{itemize}}[leftmargin=*,noitemsep]\n{children}\\end{{itemize}}\n"
         if node_type == "orderedList":
-            return (
-                f"\\begin{{enumerate}}[leftmargin=*,noitemsep]\n"
-                f"{children}\\end{{enumerate}}\n"
-            )
+            return f"\\begin{{enumerate}}[leftmargin=*,noitemsep]\n{children}\\end{{enumerate}}\n"
         if node_type == "listItem":
             return f"  \\item {children.strip()}\n"
         if node_type == "hardBreak":
@@ -150,9 +134,7 @@ def generate_section_latex(section: dict[str, Any]) -> str:
         if phone:
             contacts.append(escape_latex(phone))
         if email:
-            contacts.append(
-                f"\\href{{mailto:{escape_latex(email)}}}{{{escape_latex(email)}}}"
-            )
+            contacts.append(f"\\href{{mailto:{escape_latex(email)}}}{{{escape_latex(email)}}}")
         if location:
             contacts.append(escape_latex(location))
         for link in data.get("links") or []:
@@ -161,9 +143,7 @@ def generate_section_latex(section: dict[str, Any]) -> str:
             label = str(link.get("label") or "").strip()
             url = str(link.get("url") or "").strip()
             if label and is_safe_href(url):
-                contacts.append(
-                    f"\\href{{{escape_latex(url)}}}{{{escape_latex(label)}}}"
-                )
+                contacts.append(f"\\href{{{escape_latex(url)}}}{{{escape_latex(label)}}}")
         full_name = escape_latex(str(data.get("fullName") or ""))
         return f"\\resumeHeader{{{full_name}}}{{{' $|$ '.join(contacts)}}}"
 
@@ -180,9 +160,7 @@ def generate_section_latex(section: dict[str, Any]) -> str:
                 continue
             body = _body_to_latex(item.get("body")).replace("\n\n", "\\par ")
             date_range = item.get("dateRange")
-            formatted_date = format_date_range(
-                date_range if isinstance(date_range, dict) else None
-            )
+            formatted_date = format_date_range(date_range if isinstance(date_range, dict) else None)
             lines.append(
                 "\\resumeEntry{"
                 f"{escape_latex(str(item.get('title') or ''))}"
@@ -212,15 +190,9 @@ def generate_section_latex(section: dict[str, Any]) -> str:
             if not isinstance(group, dict):
                 continue
             label = str(group.get("label") or "").strip()
-            values = [
-                escape_latex(str(v))
-                for v in (group.get("values") or [])
-                if str(v).strip()
-            ]
+            values = [escape_latex(str(v)) for v in (group.get("values") or []) if str(v).strip()]
             if label and values:
-                lines.append(
-                    f"\\resumeGroup{{{escape_latex(label)}}}{{{', '.join(values)}}}"
-                )
+                lines.append(f"\\resumeGroup{{{escape_latex(label)}}}{{{', '.join(values)}}}")
 
     lines.append("\\resumeSectionEnd")
     return "\n".join(lines)
@@ -266,12 +238,8 @@ PREAMBLE = r"""\documentclass[%FONT%,letterpaper]{article}
 
 
 def generate_latex(document: dict[str, Any]) -> str:
-    template = (
-        document.get("template") if isinstance(document.get("template"), dict) else {}
-    )
-    options = (
-        template.get("options") if isinstance(template.get("options"), dict) else {}
-    )
+    template = document.get("template") if isinstance(document.get("template"), dict) else {}
+    options = template.get("options") if isinstance(template.get("options"), dict) else {}
     template_id = str(template.get("id") or "classic").lower()
     # `technical` shares the modern single-column styling in the HTML preview.
     modern = template_id in {"modern", "technical"}
@@ -285,9 +253,7 @@ def generate_latex(document: dict[str, Any]) -> str:
             "%FONT_SETUP%",
             "\\renewcommand{\\familydefault}{\\sfdefault}\n" if modern else "",
         )
-        .replace(
-            "%HEADER_MACRO%", MODERN_HEADER_MACRO if modern else CLASSIC_HEADER_MACRO
-        )
+        .replace("%HEADER_MACRO%", MODERN_HEADER_MACRO if modern else CLASSIC_HEADER_MACRO)
     )
 
     body: list[str] = []
@@ -308,18 +274,14 @@ def generate_latex(document: dict[str, Any]) -> str:
         if phone:
             contacts.append(escape_latex(phone))
         if email:
-            contacts.append(
-                f"\\href{{mailto:{escape_latex(email)}}}{{{escape_latex(email)}}}"
-            )
+            contacts.append(f"\\href{{mailto:{escape_latex(email)}}}{{{escape_latex(email)}}}")
         for link in data.get("links") or []:
             if not isinstance(link, dict):
                 continue
             label = str(link.get("label") or "").strip()
             url = str(link.get("url") or "").strip()
             if is_safe_href(url) and label:
-                contacts.append(
-                    f"\\href{{{escape_latex(url)}}}{{{escape_latex(label)}}}"
-                )
+                contacts.append(f"\\href{{{escape_latex(url)}}}{{{escape_latex(label)}}}")
         full_name = escape_latex(str(data.get("fullName") or ""))
         contacts_text = " $|$ ".join(contacts)
         body.append(f"\\resumeHeader{{{full_name}}}{{{contacts_text}}}")
@@ -331,7 +293,4 @@ def generate_latex(document: dict[str, Any]) -> str:
             continue
         body.append(generate_section_latex(section))
 
-    return (
-        f"{preamble}\n\\begin{{document}}\n\n"
-        f"{chr(10).join(body)}\n\n\\end{{document}}\n"
-    )
+    return f"{preamble}\n\\begin{{document}}\n\n{chr(10).join(body)}\n\n\\end{{document}}\n"

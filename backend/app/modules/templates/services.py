@@ -11,10 +11,7 @@ DEFAULT_TEMPLATES: tuple[dict[str, Any], ...] = (
     {
         "name": "Minimal ATS",
         "slug": "minimal-ats",
-        "description": (
-            "A single-column, parser-friendly layout built for applicant "
-            "tracking systems."
-        ),
+        "description": ("A single-column, parser-friendly layout built for applicant tracking systems."),
         "category": "ATS",
         "preview": {
             "layout": "single-column",
@@ -48,10 +45,7 @@ DEFAULT_TEMPLATES: tuple[dict[str, Any], ...] = (
     {
         "name": "Technical / Student",
         "slug": "technical",
-        "description": (
-            "A structured layout that gives projects, skills, and education "
-            "room to breathe."
-        ),
+        "description": ("A structured layout that gives projects, skills, and education room to breathe."),
         "category": "Technical",
         "preview": {
             "layout": "structured",
@@ -93,10 +87,6 @@ def seed_default_templates(db: Session) -> int:
 def list_active_templates(db: Session) -> list[ResumeTemplate]:
     """Return active templates in a stable presentation order."""
 
-    statement = (
-        select(ResumeTemplate)
-        .where(ResumeTemplate.is_active.is_(True))
-        .order_by(ResumeTemplate.name.asc())
-    )
+    statement = select(ResumeTemplate).where(ResumeTemplate.is_active.is_(True)).order_by(ResumeTemplate.name.asc())
 
     return list(db.scalars(statement).all())

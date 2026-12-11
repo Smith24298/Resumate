@@ -36,11 +36,7 @@ def test_refresh_token_is_persisted(db_session):
 
     raw_token = store_refresh_token(db_session, user.id)
 
-    record = db_session.scalar(
-        select(RefreshToken).where(
-            RefreshToken.token_hash == hash_refresh_token(raw_token)
-        )
-    )
+    record = db_session.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(raw_token)))
 
     assert record is not None
     assert record.user_id == user.id
@@ -51,11 +47,7 @@ def test_only_hashed_token_is_stored(db_session):
 
     raw_token = store_refresh_token(db_session, user.id)
 
-    record = db_session.scalar(
-        select(RefreshToken).where(
-            RefreshToken.token_hash == hash_refresh_token(raw_token)
-        )
-    )
+    record = db_session.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(raw_token)))
 
     assert record.token_hash == hash_refresh_token(raw_token)
     assert record.token_hash != raw_token
@@ -69,9 +61,7 @@ def test_refresh_token_has_seven_day_expiry(db_session):
     store_refresh_token(db_session, user.id)
     after_creation = datetime.now(UTC)
 
-    record = db_session.scalar(
-        select(RefreshToken).where(RefreshToken.user_id == user.id)
-    )
+    record = db_session.scalar(select(RefreshToken).where(RefreshToken.user_id == user.id))
 
     expected_duration = timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
 
@@ -86,13 +76,7 @@ def test_refresh_tokens_can_share_family(db_session):
     token_a = store_refresh_token(db_session, user.id, family_id)
     token_b = store_refresh_token(db_session, user.id, family_id)
 
-    records = db_session.scalars(
-        select(RefreshToken).where(
-            RefreshToken.token_hash.in_(
-                [hash_refresh_token(token_a), hash_refresh_token(token_b)]
-            )
-        )
-    ).all()
+    records = db_session.scalars(select(RefreshToken).where(RefreshToken.token_hash.in_([hash_refresh_token(token_a), hash_refresh_token(token_b)]))).all()
 
     assert len(records) == 2
     assert all(record.family_id == family_id for record in records)
@@ -104,13 +88,7 @@ def test_new_refresh_tokens_get_different_families(db_session):
     token_a = store_refresh_token(db_session, user.id)
     token_b = store_refresh_token(db_session, user.id)
 
-    records = db_session.scalars(
-        select(RefreshToken).where(
-            RefreshToken.token_hash.in_(
-                [hash_refresh_token(token_a), hash_refresh_token(token_b)]
-            )
-        )
-    ).all()
+    records = db_session.scalars(select(RefreshToken).where(RefreshToken.token_hash.in_([hash_refresh_token(token_a), hash_refresh_token(token_b)]))).all()
 
     assert len(records) == 2
     assert records[0].family_id != records[1].family_id
@@ -125,11 +103,7 @@ def test_active_refresh_token_can_be_revoked(db_session):
         hash_refresh_token(raw_token),
     )
 
-    record = db_session.scalar(
-        select(RefreshToken).where(
-            RefreshToken.token_hash == hash_refresh_token(raw_token)
-        )
-    )
+    record = db_session.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(raw_token)))
 
     assert result is True
     assert record.revoked_at is not None
@@ -163,9 +137,7 @@ def test_token_family_revokes_all_active_tokens(db_session):
 
     revoked_count = revoke_token_family(db_session, family_id)
 
-    records = db_session.scalars(
-        select(RefreshToken).where(RefreshToken.family_id == family_id)
-    ).all()
+    records = db_session.scalars(select(RefreshToken).where(RefreshToken.family_id == family_id)).all()
 
     assert revoked_count == 3
     assert all(record.revoked_at is not None for record in records)
@@ -182,16 +154,8 @@ def test_token_family_does_not_revoke_other_families(db_session):
 
     revoke_token_family(db_session, family_a)
 
-    record_a = db_session.scalar(
-        select(RefreshToken).where(
-            RefreshToken.token_hash == hash_refresh_token(token_a)
-        )
-    )
-    record_b = db_session.scalar(
-        select(RefreshToken).where(
-            RefreshToken.token_hash == hash_refresh_token(token_b)
-        )
-    )
+    record_a = db_session.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(token_a)))
+    record_b = db_session.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(token_b)))
 
     assert record_a.revoked_at is not None
     assert record_b.revoked_at is None
@@ -218,15 +182,9 @@ def test_refresh_token_rotates_successfully(db_session):
 
     new_token, _ = rotate_refresh_token(db_session, original_token)
 
-    old_record = db_session.scalar(
-        select(RefreshToken).where(RefreshToken.token_hash == original_hash)
-    )
+    old_record = db_session.scalar(select(RefreshToken).where(RefreshToken.token_hash == original_hash))
 
-    new_record = db_session.scalar(
-        select(RefreshToken).where(
-            RefreshToken.token_hash == hash_refresh_token(new_token)
-        )
-    )
+    new_record = db_session.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(new_token)))
 
     assert old_record.revoked_at is not None
     assert new_record is not None
@@ -245,11 +203,7 @@ def test_expired_refresh_token_is_rejected(db_session):
     user = create_test_user(db_session)
     raw_token = store_refresh_token(db_session, user.id)
 
-    record = db_session.scalar(
-        select(RefreshToken).where(
-            RefreshToken.token_hash == hash_refresh_token(raw_token)
-        )
-    )
+    record = db_session.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(raw_token)))
 
     record.expires_at = datetime.now(UTC) - timedelta(minutes=1)
     db_session.flush()
@@ -263,11 +217,7 @@ def test_expired_refresh_token_is_rejected(db_session):
 def test_refresh_token_expired_at_current_time_is_rejected(db_session):
     user = create_test_user(db_session)
     raw_token = store_refresh_token(db_session, user.id)
-    record = db_session.scalar(
-        select(RefreshToken).where(
-            RefreshToken.token_hash == hash_refresh_token(raw_token)
-        )
-    )
+    record = db_session.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(raw_token)))
     record.expires_at = datetime.now(UTC)
     db_session.flush()
 
@@ -284,9 +234,7 @@ def test_reused_refresh_token_revokes_entire_family(db_session):
     with pytest.raises(RefreshTokenReuseError):
         rotate_refresh_token(db_session, original_token)
 
-    records = db_session.scalars(
-        select(RefreshToken).where(RefreshToken.user_id == user.id)
-    ).all()
+    records = db_session.scalars(select(RefreshToken).where(RefreshToken.user_id == user.id)).all()
 
     assert len(records) == 2
     assert all(record.revoked_at is not None for record in records)
@@ -325,9 +273,7 @@ def test_concurrent_refresh_requests_use_separate_database_sessions(test_engine)
         assert sorted(result for result, _ in results) == ["reuse", "rotated"]
 
         with Session(test_engine) as verification_session:
-            records = verification_session.scalars(
-                select(RefreshToken).where(RefreshToken.user_id == user_id)
-            ).all()
+            records = verification_session.scalars(select(RefreshToken).where(RefreshToken.user_id == user_id)).all()
             assert len(records) == 2
             assert all(record.revoked_at is not None for record in records)
     finally:

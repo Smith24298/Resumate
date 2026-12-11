@@ -8,7 +8,15 @@ client-supplied LaTeX.
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    HTTPException,
+    Response,
+    UploadFile,
+    status,
+)
 
 from app.modules.auth.dependencies import require_same_origin
 from app.modules.resumes.dependencies import CurrentUser, DatabaseSession
@@ -18,6 +26,20 @@ from app.modules.resumes.export_service import (
     pdf_filename,
 )
 from app.modules.resumes.latex_compiler import LatexCompilationError
+from app.modules.resumes.resume_import.schemas import (
+    ResumeImportResponse,
+    ReviewPatchResponse,
+    ReviewUpdateRequest,
+)
+from app.modules.resumes.resume_import.service import (
+    ResumeImportAccessError,
+    ResumeImportStateError,
+    confirm_resume_import,
+    create_resume_import,
+    get_resume_import,
+    serialize_resume_import,
+    update_resume_import_review,
+)
 from app.modules.resumes.schemas import (
     ResumeCreate,
     ResumeExportRequest,
@@ -32,22 +54,6 @@ from app.modules.resumes.services import (
     get_user_resumes,
     update_resume,
 )
-from app.modules.resumes.resume_import.schemas import (
-    ResumeImportResponse,
-    ReviewPatchResponse,
-    ReviewUpdateRequest,
-)
-from fastapi import File, UploadFile
-
-from app.modules.resumes.resume_import.service import (
-    ResumeImportAccessError,
-    ResumeImportStateError,
-    confirm_resume_import,
-    create_resume_import,
-    get_resume_import,
-    serialize_resume_import,
-    update_resume_import_review,
-)
 
 router = APIRouter()
 
@@ -57,7 +63,6 @@ def _raise_import_not_found(exc: ResumeImportAccessError) -> None:
         status_code=status.HTTP_404_NOT_FOUND,
         detail="Resume import not found.",
     ) from exc
-
 
 
 def _raise_resume_not_found(exc: ResumeAccessError) -> None:
@@ -264,11 +269,7 @@ def export_resume_pdf_endpoint(
     except Exception as exc:
         # ResumeExportError and validation errors carry safe status/message.
         status_code = getattr(exc, "status_code", 422)
-        detail = (
-            str(exc)
-            if getattr(exc, "status_code", None)
-            else "Resume content is invalid and cannot be exported."
-        )
+        detail = str(exc) if getattr(exc, "status_code", None) else "Resume content is invalid and cannot be exported."
         raise HTTPException(status_code=status_code, detail=detail) from exc
 
     filename = pdf_filename(title)

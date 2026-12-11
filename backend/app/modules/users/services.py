@@ -109,9 +109,7 @@ def change_password(
         raise InvalidCurrentPasswordError("Current password is incorrect.")
 
     if current_password == new_password:
-        raise SamePasswordError(
-            "New password must be different from the current password."
-        )
+        raise SamePasswordError("New password must be different from the current password.")
 
     user.hashed_password = hash_password(new_password)
     revoke_all_user_refresh_tokens(db, user.id)

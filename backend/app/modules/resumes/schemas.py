@@ -50,17 +50,12 @@ def validate_canonical_content(value: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Content must contain valid JSON data.")
 
     if len(serialized.encode("utf-8")) > MAX_RESUME_CONTENT_BYTES:
-        raise ValueError(
-            f"Content must be no larger than {MAX_RESUME_CONTENT_BYTES // 1024} KiB."
-        )
+        raise ValueError(f"Content must be no larger than {MAX_RESUME_CONTENT_BYTES // 1024} KiB.")
 
     try:
         validate_resume_document(value)
     except ResumeDocumentValidationError as exc:
-        raise ValueError(
-            f"Content does not match the canonical resume schema: "
-            f"{_document_error_message(exc)}"
-        ) from exc
+        raise ValueError(f"Content does not match the canonical resume schema: {_document_error_message(exc)}") from exc
 
     return value
 
@@ -174,16 +169,8 @@ class ResumeExportRequest(BaseModel):
 
     @model_validator(mode="after")
     def validate_payload(self):
-        if (
-            self.model_fields_set
-            and "content" in self.model_fields_set
-            and self.content is None
-        ):
+        if self.model_fields_set and "content" in self.model_fields_set and self.content is None:
             raise ValueError("Content cannot be null.")
-        if (
-            self.model_fields_set
-            and "title" in self.model_fields_set
-            and self.title is None
-        ):
+        if self.model_fields_set and "title" in self.model_fields_set and self.title is None:
             raise ValueError("Title cannot be null.")
         return self

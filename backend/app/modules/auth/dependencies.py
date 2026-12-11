@@ -26,15 +26,7 @@ def _normalized_origin(origin: str) -> tuple[str, str, int] | None:
     except ValueError:
         return None
 
-    if (
-        parsed.scheme not in {"http", "https"}
-        or hostname is None
-        or parsed.username is not None
-        or parsed.password is not None
-        or parsed.path not in ("", "/")
-        or parsed.query
-        or parsed.fragment
-    ):
+    if parsed.scheme not in {"http", "https"} or hostname is None or parsed.username is not None or parsed.password is not None or parsed.path not in ("", "/") or parsed.query or parsed.fragment:
         return None
 
     effective_port = port or (443 if parsed.scheme == "https" else 80)

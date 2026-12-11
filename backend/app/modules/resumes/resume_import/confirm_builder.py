@@ -51,7 +51,18 @@ def _text(value: Any) -> str | None:
         joined = ", ".join([p for p in parts if p])
         return joined or None
     if isinstance(value, dict):
-        for k in ("formatted", "name", "label", "raw", "url", "text", "value", "city", "institution", "title"):
+        for k in (
+            "formatted",
+            "name",
+            "label",
+            "raw",
+            "url",
+            "text",
+            "value",
+            "city",
+            "institution",
+            "title",
+        ):
             v = value.get(k)
             if isinstance(v, str) and v.strip():
                 return v.strip()
@@ -135,10 +146,10 @@ def _build_header(sections: list[ReviewSection]) -> dict[str, Any] | None:
         # de-dupe while preserving order
         seen = set()
         uniq = []
-        for l in locations:
-            if l.lower() not in seen:
-                seen.add(l.lower())
-                uniq.append(l)
+        for loc in locations:
+            if loc.lower() not in seen:
+                seen.add(loc.lower())
+                uniq.append(loc)
         location = ", ".join(uniq[:4])
 
     data: dict[str, Any] = {"fullName": full_name, "email": email, "links": links}
@@ -189,7 +200,16 @@ def _build_date_range(fields: dict[str, ReviewField]) -> dict[str, Any] | None:
     return {"start": start, "end": None if current else end, "current": current}
 
 
-def _build_entries_section(section: ReviewSection, *, preset: str, title: str, field_title: str, field_sub: str | None, field_loc: str | None, body_keys: list[str]) -> dict[str, Any] | None:
+def _build_entries_section(
+    section: ReviewSection,
+    *,
+    preset: str,
+    title: str,
+    field_title: str,
+    field_sub: str | None,
+    field_loc: str | None,
+    body_keys: list[str],
+) -> dict[str, Any] | None:
     items = []
     for e in _sel_entries(section):
         fields = _field_map(e)
@@ -213,7 +233,17 @@ def _build_entries_section(section: ReviewSection, *, preset: str, title: str, f
                 if t:
                     body_parts.append(t)
         # include any other selected fields not already used (preserve unknown/custom info)
-        used = {field_title, *( [field_sub] if field_sub else []), *( [field_loc] if field_loc else []), "start_date","end_date","is_current","start_date_precision","end_date_precision", *body_keys}
+        used = {
+            field_title,
+            *([field_sub] if field_sub else []),
+            *([field_loc] if field_loc else []),
+            "start_date",
+            "end_date",
+            "is_current",
+            "start_date_precision",
+            "end_date_precision",
+            *body_keys,
+        }
         for k, f in fields.items():
             if k in used:
                 continue
@@ -305,7 +335,13 @@ def _build_generic_fallback(section: ReviewSection) -> dict[str, Any] | None:
             t = _text(f.value)
             if not t:
                 continue
-            if subtitle is None and f.key.lower() in {"organization", "company", "institution", "issuer", "subtitle"}:
+            if subtitle is None and f.key.lower() in {
+                "organization",
+                "company",
+                "institution",
+                "issuer",
+                "subtitle",
+            }:
                 subtitle = t
                 continue
             body_parts.append(f"{f.label}: {t}" if len(fields) > 1 else t)
@@ -340,21 +376,65 @@ def build_canonical_resume_document(review: ExtractionReview, *, title_fallback:
         if key == "personal_info":
             continue
         if key in {"summary", "objective"}:
-            built = _build_summary_like(section, preset="summary" if key == "summary" else "custom", title=section.label)
+            built = _build_summary_like(
+                section,
+                preset="summary" if key == "summary" else "custom",
+                title=section.label,
+            )
         elif key == "work_experience":
-            built = _build_entries_section(section, preset="experience", title="Experience", field_title="job_title", field_sub="organization", field_loc="location", body_keys=["description"])
+            built = _build_entries_section(
+                section,
+                preset="experience",
+                title="Experience",
+                field_title="job_title",
+                field_sub="organization",
+                field_loc="location",
+                body_keys=["description"],
+            )
         elif key == "education":
-            built = _build_entries_section(section, preset="education", title="Education", field_title="degree", field_sub="institution", field_loc="location", body_keys=["grade", "field_of_study", "minors"])
+            built = _build_entries_section(
+                section,
+                preset="education",
+                title="Education",
+                field_title="degree",
+                field_sub="institution",
+                field_loc="location",
+                body_keys=["grade", "field_of_study", "minors"],
+            )
         elif key == "projects":
-            built = _build_entries_section(section, preset="projects", title="Projects", field_title="name", field_sub="organization", field_loc="location", body_keys=["description"])
+            built = _build_entries_section(
+                section,
+                preset="projects",
+                title="Projects",
+                field_title="name",
+                field_sub="organization",
+                field_loc="location",
+                body_keys=["description"],
+            )
         elif key == "skills":
             built = _build_skills(section)
         elif key in {"achievements"}:
             built = _build_bullets(section, preset="achievements", title="Achievements")
         elif key in {"certifications"}:
-            built = _build_entries_section(section, preset="certifications", title="Certifications", field_title="name", field_sub="issuer", field_loc=None, body_keys=["description"])
+            built = _build_entries_section(
+                section,
+                preset="certifications",
+                title="Certifications",
+                field_title="name",
+                field_sub="issuer",
+                field_loc=None,
+                body_keys=["description"],
+            )
         elif key in {"publications"}:
-            built = _build_entries_section(section, preset="publications", title="Publications", field_title="title", field_sub="venue", field_loc="url", body_keys=["description"])
+            built = _build_entries_section(
+                section,
+                preset="publications",
+                title="Publications",
+                field_title="title",
+                field_sub="venue",
+                field_loc="url",
+                body_keys=["description"],
+            )
         elif key in {"languages"}:
             # languages as grouped if simple values, else fallback
             groups = []
@@ -366,7 +446,18 @@ def build_canonical_resume_document(review: ExtractionReview, *, title_fallback:
                         vals.append(t)
                 if vals:
                     groups.append({"id": _id(), "label": e.label or "Languages", "values": vals})
-            built = {"id": _id(), "preset": "languages", "shape": "grouped", "title": section.label or "Languages", "visible": True, "data": {"groups": groups}} if groups else None
+            built = (
+                {
+                    "id": _id(),
+                    "preset": "languages",
+                    "shape": "grouped",
+                    "title": section.label or "Languages",
+                    "visible": True,
+                    "data": {"groups": groups},
+                }
+                if groups
+                else None
+            )
         else:
             # additional_info / unknown / volunteer / associations / referees / patents etc.
             built = _build_generic_fallback(section)
@@ -374,12 +465,28 @@ def build_canonical_resume_document(review: ExtractionReview, *, title_fallback:
             sections.append(built)
 
     if not sections:
-        sections.append({"id": _id(), "preset": "personal-info", "shape": "header", "title": "Personal Info", "visible": True, "data": {"fullName": title_fallback or "Imported Resume", "email": "", "links": []}})
+        sections.append(
+            {
+                "id": _id(),
+                "preset": "personal-info",
+                "shape": "header",
+                "title": "Personal Info",
+                "visible": True,
+                "data": {
+                    "fullName": title_fallback or "Imported Resume",
+                    "email": "",
+                    "links": [],
+                },
+            }
+        )
 
     title = title_fallback.strip() or "Imported Resume"
     return {
         "schemaVersion": 1,
         "meta": {"title": title},
-        "template": {"id": "classic", "options": {"fontSize": 10, "margin": "normal", "accent": "#176F62"}},
+        "template": {
+            "id": "classic",
+            "options": {"fontSize": 10, "margin": "normal", "accent": "#176F62"},
+        },
         "sections": sections,
     }

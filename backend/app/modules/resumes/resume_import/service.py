@@ -12,22 +12,25 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException, UploadFile, status
 from sqlalchemy import select
-from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.modules.resumes.models import ResumeImport, ResumeImportStatus
+from app.modules.resumes.document_validation import validate_resume_document
+from app.modules.resumes.models import Resume, ResumeImport, ResumeImportStatus
 from app.modules.resumes.resume_import.affinda_client import (
     AffindaClient,
     AffindaClientError,
     AffindaConnectionError,
     AffindaResponseError,
     AffindaTimeoutError,
+)
+from app.modules.resumes.resume_import.confirm_builder import (
+    build_canonical_resume_document,
 )
 from app.modules.resumes.resume_import.review_builder import build_extraction_review
 from app.modules.resumes.resume_import.review_schemas import (
@@ -38,11 +41,7 @@ from app.modules.resumes.resume_import.review_schemas import (
     ReviewSection,
     ReviewStatus,
     ReviewUpdateRequest,
-    ReviewWarning,
 )
-from app.modules.resumes.document_validation import validate_resume_document
-from app.modules.resumes.models import Resume
-from app.modules.resumes.resume_import.confirm_builder import build_canonical_resume_document
 
 # ---------------------------------------------------------------------------
 # Errors
@@ -205,9 +204,7 @@ def _validate_review_patch(stored: ExtractionReview, patch: ReviewUpdateRequest)
         if incoming_section.id != stored_section.id or incoming_section.key != stored_section.key:
             raise ResumeImportStateError("Review section IDs do not match the stored import.")
         if len(incoming_section.entries) != len(stored_section.entries):
-            raise ResumeImportStateError(
-                f"Review entries for section '{stored_section.key}' do not match the stored import."
-            )
+            raise ResumeImportStateError(f"Review entries for section '{stored_section.key}' do not match the stored import.")
 
         merged_entries: list[ReviewEntry] = []
         for stored_entry, incoming_entry in zip(stored_section.entries, incoming_section.entries, strict=True):
@@ -221,9 +218,7 @@ def _validate_review_patch(stored: ExtractionReview, patch: ReviewUpdateRequest)
                 if incoming_field.id != stored_field.id or incoming_field.key != stored_field.key:
                     raise ResumeImportStateError("Review field IDs do not match the stored import.")
                 if not stored_field.editable and incoming_field.value != stored_field.value:
-                    raise ResumeImportStateError(
-                        f"Field '{stored_field.key}' is not editable."
-                    )
+                    raise ResumeImportStateError(f"Field '{stored_field.key}' is not editable.")
 
                 merged_fields.append(
                     stored_field.model_copy(
@@ -368,9 +363,7 @@ def update_resume_import_review(
     # Lock row to serialize concurrent review updates for the same import.
     record = _get_owned_import_for_update(db, import_id, user_id)
     if record.status != ResumeImportStatus.REVIEW_PENDING:
-        raise ResumeImportStateError(
-            "Only pending imports can be edited."
-        )
+        raise ResumeImportStateError("Only pending imports can be edited.")
 
     stored = ExtractionReview.model_validate(record.extraction_review)
     try:
@@ -410,7 +403,10 @@ def confirm_resume_import(
     else:
         missing_linked_resume = False
 
-    if record.status not in {ResumeImportStatus.REVIEW_PENDING, ResumeImportStatus.CONFIRMED}:
+    if record.status not in {
+        ResumeImportStatus.REVIEW_PENDING,
+        ResumeImportStatus.CONFIRMED,
+    }:
         raise ResumeImportStateError("Only pending imports can be confirmed.")
 
     if record.status == ResumeImportStatus.CONFIRMED and record.resume_id and not missing_linked_resume:

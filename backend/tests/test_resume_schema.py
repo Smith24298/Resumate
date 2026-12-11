@@ -247,9 +247,7 @@ def test_resume_create_rejects_unsafe_rich_text_link(valid_resume_content):
                                         "marks": [
                                             {
                                                 "type": "link",
-                                                "attrs": {
-                                                    "href": "javascript:alert(1)"
-                                                },
+                                                "attrs": {"href": "javascript:alert(1)"},
                                             }
                                         ],
                                     }

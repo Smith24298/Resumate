@@ -35,11 +35,7 @@ def login_user(client, email):
 
 
 def token_record(db_session, raw_token):
-    return db_session.scalar(
-        select(RefreshToken).where(
-            RefreshToken.token_hash == hash_refresh_token(raw_token)
-        )
-    )
+    return db_session.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(raw_token)))
 
 
 def request_with_cookies(client, method, path, cookies, **kwargs):
@@ -81,10 +77,7 @@ def test_new_user_registration_login_profile_and_logout_journey(client, db_sessi
     )
     assert logout_response.status_code == 200
     assert token_record(db_session, refresh_token).revoked_at is not None
-    assert all(
-        "Max-Age=0" in header
-        for header in logout_response.headers.get_list("set-cookie")
-    )
+    assert all("Max-Age=0" in header for header in logout_response.headers.get_list("set-cookie"))
 
     rejected_refresh = request_with_cookies(
         client,
@@ -104,12 +97,7 @@ def test_new_user_registration_login_profile_and_logout_journey(client, db_sessi
     assert profile_after_logout.status_code == 200
     assert decode_access_token(access_token)["exp"] == original_access_exp
     assert original_access_exp > datetime.now(UTC).timestamp()
-    assert (
-        db_session.scalar(
-            select(RefreshToken).where(RefreshToken.family_id == family_id)
-        ).revoked_at
-        is not None
-    )
+    assert db_session.scalar(select(RefreshToken).where(RefreshToken.family_id == family_id)).revoked_at is not None
 
 
 def test_refresh_rotation_and_reuse_revokes_only_its_family(client, db_session):
@@ -157,9 +145,7 @@ def test_refresh_rotation_and_reuse_revokes_only_its_family(client, db_session):
     )
     assert replay.status_code == 401
 
-    affected_tokens = db_session.scalars(
-        select(RefreshToken).where(RefreshToken.family_id == first_family_id)
-    ).all()
+    affected_tokens = db_session.scalars(select(RefreshToken).where(RefreshToken.family_id == first_family_id)).all()
     assert len(affected_tokens) == 2
     assert all(token.revoked_at is not None for token in affected_tokens)
     assert unrelated_record.revoked_at is None

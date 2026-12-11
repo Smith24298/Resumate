@@ -41,11 +41,7 @@ def get_user_resumes(
 ) -> list[Resume]:
     """Return all resumes belonging to the authenticated user."""
 
-    statement = (
-        select(Resume)
-        .where(Resume.user_id == user_id)
-        .order_by(Resume.updated_at.desc())
-    )
+    statement = select(Resume).where(Resume.user_id == user_id).order_by(Resume.updated_at.desc())
 
     return list(db.scalars(statement).all())
 

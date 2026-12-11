@@ -28,7 +28,7 @@ dependencies = [
 dev = ["pytest", "httpx", "ruff", "poethepoet"]
 
 [tool.ruff]
-line-length = 88
+line-length = 200
 target-version = "py312"
 
 [tool.ruff.lint]
@@ -47,7 +47,7 @@ namespaces = false
 [tool.poe.tasks]
 
 # Development server
-dev = "uvicorn app.main:app --reload"
+dev = "uvicorn app.main:app --port 5000 --reload"
 
 # Testing
 test = "pytest -v"

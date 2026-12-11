@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import mimetypes
@@ -38,13 +37,9 @@ class AffindaClient:
         base_url: str | None = None,
         timeout: int | None = None,
     ) -> None:
-        self.base_url = (
-            base_url or settings.AFFINDA_BASE_URL
-        ).rstrip("/")
+        self.base_url = (base_url or settings.AFFINDA_BASE_URL).rstrip("/")
 
-        self.timeout = (
-            timeout or settings.AFFINDA_TIMEOUT
-        )
+        self.timeout = timeout or settings.AFFINDA_TIMEOUT
 
         self.parse_url = f"{self.base_url}/v1/parse"
 
@@ -75,10 +70,7 @@ class AffindaClient:
             raise ValueError("Resume file cannot be empty.")
 
         if content_type is None:
-            content_type = (
-                mimetypes.guess_type(filename)[0]
-                or "application/octet-stream"
-            )
+            content_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
 
         files = {
             "file": (
@@ -94,7 +86,6 @@ class AffindaClient:
             async with httpx.AsyncClient(
                 timeout=timeout,
             ) as client:
-
                 response = await client.post(
                     self.parse_url,
                     files=files,
@@ -103,38 +94,26 @@ class AffindaClient:
                 response.raise_for_status()
 
         except httpx.TimeoutException as exc:
-            raise AffindaTimeoutError(
-                "Affinda parser request timed out."
-            ) from exc
+            raise AffindaTimeoutError("Affinda parser request timed out.") from exc
 
         except httpx.HTTPStatusError as exc:
             status_code = exc.response.status_code
 
-            raise AffindaResponseError(
-                f"Affinda returned HTTP {status_code}."
-            ) from exc
+            raise AffindaResponseError(f"Affinda returned HTTP {status_code}.") from exc
 
         except httpx.RequestError as exc:
-            raise AffindaConnectionError(
-                "Could not connect to the Affinda parser."
-            ) from exc
+            raise AffindaConnectionError("Could not connect to the Affinda parser.") from exc
 
         try:
             result = response.json()
 
         except ValueError as exc:
-            raise AffindaResponseError(
-                "Affinda returned invalid JSON."
-            ) from exc
+            raise AffindaResponseError("Affinda returned invalid JSON.") from exc
 
         if not isinstance(result, dict):
-            raise AffindaResponseError(
-                "Affinda response must be a JSON object."
-            )
+            raise AffindaResponseError("Affinda response must be a JSON object.")
 
         if not isinstance(result.get("data"), dict):
-            raise AffindaResponseError(
-                "Affinda response is missing the data object."
-            )
+            raise AffindaResponseError("Affinda response is missing the data object.")
 
         return result

@@ -43,7 +43,11 @@ def _sample_affinda_response():
                 {
                     "jobTitle": "Engineer",
                     "organization": "Acme",
-                    "dates": {"startDate": "2022-01-01", "endDate": None, "isCurrent": True},
+                    "dates": {
+                        "startDate": "2022-01-01",
+                        "endDate": None,
+                        "isCurrent": True,
+                    },
                     "jobDescription": "Built systems.",
                 }
             ],
@@ -52,7 +56,10 @@ def _sample_affinda_response():
                     "institution": "State University",
                     "qualification": "BSc Computer Science",
                     "level": "bachelors",
-                    "dateRange": {"start": {"date": "2018-01-01"}, "end": {"date": "2022-01-01"}},
+                    "dateRange": {
+                        "start": {"date": "2018-01-01"},
+                        "end": {"date": "2022-01-01"},
+                    },
                 }
             ],
             "skills": [{"name": "Python"}, {"name": "SQL"}],
@@ -125,6 +132,7 @@ def test_confirm_requires_ownership(client, db_session, monkeypatch):
         cookies=_auth_cookies(other),
     )
     assert resp.status_code == 404
+
 
 def test_confirm_rejects_non_pending_import(client, db_session, monkeypatch):
     user = _make_user(db_session, email="confirm2@example.com", full_name="Confirm User")

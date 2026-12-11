@@ -215,7 +215,13 @@ def _section(
 
 
 def _single_value_section(
-    *, key: str, label: str, field_key: str, field_label: str, value: Any, source_path: str
+    *,
+    key: str,
+    label: str,
+    field_key: str,
+    field_label: str,
+    value: Any,
+    source_path: str,
 ) -> ReviewSection | None:
     if _is_empty(value):
         return None
@@ -283,9 +289,25 @@ def _build_personal_info(data: Json) -> ReviewSection | None:
         family = name.get("last") or name.get("family")
         middle = name.get("middle")
         full_name = formatted or _join_name_parts(given, middle, family)
-        add("full_name", "Full name", full_name, "data.person.name" if person else "data.name", "string")
-        add("first_name", "First name", given, "data.person.name.given" if "given" in name else "data.name.first")
-        add("last_name", "Last name", family, "data.person.name.family" if "family" in name else "data.name.last")
+        add(
+            "full_name",
+            "Full name",
+            full_name,
+            "data.person.name" if person else "data.name",
+            "string",
+        )
+        add(
+            "first_name",
+            "First name",
+            given,
+            "data.person.name.given" if "given" in name else "data.name.first",
+        )
+        add(
+            "last_name",
+            "Last name",
+            family,
+            "data.person.name.family" if "family" in name else "data.name.last",
+        )
         add("middle_name", "Middle name", middle, "data.name.middle")
     elif isinstance(name, str):
         add("full_name", "Full name", name, "data.name", "string")
@@ -293,18 +315,36 @@ def _build_personal_info(data: Json) -> ReviewSection | None:
     add("profession", "Profession / headline", profession, "data.profession", "string")
 
     for idx, email in enumerate(emails if isinstance(emails, list) else []):
-        add("email", "Email", email, f"data.contact.emails[{idx}]" if contact else f"data.emails[{idx}]", "string")
+        add(
+            "email",
+            "Email",
+            email,
+            f"data.contact.emails[{idx}]" if contact else f"data.emails[{idx}]",
+            "string",
+        )
     for idx, phone in enumerate(phones if isinstance(phones, list) else []):
         # Affinda v1.0 may return {formatted/raw/nationalNumber/...}
         value = phone
         if isinstance(phone, dict):
             value = phone.get("formatted") or phone.get("raw") or phone.get("nationalNumber")
-        add("phone", "Phone", value, f"data.contact.phoneNumbers[{idx}]" if contact else f"data.phoneNumbers[{idx}]", "string")
+        add(
+            "phone",
+            "Phone",
+            value,
+            f"data.contact.phoneNumbers[{idx}]" if contact else f"data.phoneNumbers[{idx}]",
+            "string",
+        )
     for idx, site in enumerate(websites if isinstance(websites, list) else []):
         value = site
         if isinstance(site, dict):
             value = site.get("url") or site.get("formatted") or site.get("domain")
-        add("website", "Website / link", value, f"data.contact.websites[{idx}]" if contact else f"data.websites[{idx}]", "string")
+        add(
+            "website",
+            "Website / link",
+            value,
+            f"data.contact.websites[{idx}]" if contact else f"data.websites[{idx}]",
+            "string",
+        )
 
     if isinstance(location, dict):
         for key, label in [
@@ -317,7 +357,13 @@ def _build_personal_info(data: Json) -> ReviewSection | None:
             ("postalCode", "Postal code"),
         ]:
             if not _is_empty(location.get(key)):
-                add(f"location_{key}", label, location.get(key), f"data.location.{key}", "string")
+                add(
+                    f"location_{key}",
+                    label,
+                    location.get(key),
+                    f"data.location.{key}",
+                    "string",
+                )
     elif isinstance(location, str):
         add("location", "Location", location, "data.location", "string")
 
@@ -360,7 +406,14 @@ def _build_work(data: Json) -> ReviewSection | None:
             entries.append(
                 _entry(
                     label=f"Experience {idx + 1}",
-                    fields=[_field("value", "Value", item, source_path=f"data.workExperience[{idx}]")],
+                    fields=[
+                        _field(
+                            "value",
+                            "Value",
+                            item,
+                            source_path=f"data.workExperience[{idx}]",
+                        )
+                    ],
                     source_path=f"data.workExperience[{idx}]",
                     source_data=item,
                 )
@@ -371,14 +424,44 @@ def _build_work(data: Json) -> ReviewSection | None:
         title = item.get("jobTitle") if isinstance(item.get("jobTitle"), str) else _obj_name(item.get("jobTitle"))
         fields = [
             _field("job_title", "Job title", title, source_path=f"{path}.jobTitle"),
-            _field("organization", "Company / organization", org, source_path=f"{path}.organization"),
-            _field("location", "Location", _obj_name(item.get("location")) or item.get("location"), source_path=f"{path}.location"),
+            _field(
+                "organization",
+                "Company / organization",
+                org,
+                source_path=f"{path}.organization",
+            ),
+            _field(
+                "location",
+                "Location",
+                _obj_name(item.get("location")) or item.get("location"),
+                source_path=f"{path}.location",
+            ),
             *_date_range_fields(item.get("dates"), source_path=f"{path}.dates"),
-            _field("description", "Description", item.get("jobDescription"), source_path=f"{path}.jobDescription", value_type="string"),
-            _field("occupation", "Occupation", item.get("occupation"), source_path=f"{path}.occupation", value_type="object"),
+            _field(
+                "description",
+                "Description",
+                item.get("jobDescription"),
+                source_path=f"{path}.jobDescription",
+                value_type="string",
+            ),
+            _field(
+                "occupation",
+                "Occupation",
+                item.get("occupation"),
+                source_path=f"{path}.occupation",
+                value_type="object",
+            ),
         ]
         # Preserve unknown keys on this work item as explicit review fields.
-        known = {"id", "jobTitle", "organization", "location", "dates", "jobDescription", "occupation"}
+        known = {
+            "id",
+            "jobTitle",
+            "organization",
+            "location",
+            "dates",
+            "jobDescription",
+            "occupation",
+        }
         for key, value in item.items():
             if key in known:
                 continue
@@ -408,6 +491,7 @@ def _build_work(data: Json) -> ReviewSection | None:
         source_path="data.workExperience",
         raw_source_data=items,
     )
+
 
 def _string_list(value: Any) -> list[str]:
     if not isinstance(value, list):
@@ -450,21 +534,85 @@ def _build_education(data: Json) -> ReviewSection | None:
             level = item.get("level")
         dates = item.get("dates") if isinstance(item.get("dates"), dict) else item.get("dateRange")
         fields = [
-            _field("institution", "Institution", org, source_path=f"{path}.organization" if item.get("organization") is not None else f"{path}.institution"),
-            _field("degree", "Degree / accreditation", degree, source_path=f"{path}.accreditation.education" if isinstance(accreditation, dict) else f"{path}.qualification"),
-            _field("education_level", "Education level", level, source_path=f"{path}.accreditation.educationLevel" if isinstance(accreditation, dict) else f"{path}.level"),
-            _field("accreditation_raw", "Accreditation (raw)", accreditation.get("inputStr") if isinstance(accreditation, dict) else None, source_path=f"{path}.accreditation.inputStr"),
-            _field("location", "Location", _obj_name(item.get("location")) or item.get("location"), source_path=f"{path}.location", value_type="object" if isinstance(item.get("location"), dict) else _value_type(item.get("location"))),
-            _field("grade", "Grade / GPA", item.get("grade"), source_path=f"{path}.grade", value_type="object" if isinstance(item.get("grade"), dict) else _value_type(item.get("grade"))),
-            *_date_range_fields(dates, source_path=f"{path}.dates" if item.get("dates") is not None else f"{path}.dateRange"),
+            _field(
+                "institution",
+                "Institution",
+                org,
+                source_path=f"{path}.organization" if item.get("organization") is not None else f"{path}.institution",
+            ),
+            _field(
+                "degree",
+                "Degree / accreditation",
+                degree,
+                source_path=f"{path}.accreditation.education" if isinstance(accreditation, dict) else f"{path}.qualification",
+            ),
+            _field(
+                "education_level",
+                "Education level",
+                level,
+                source_path=f"{path}.accreditation.educationLevel" if isinstance(accreditation, dict) else f"{path}.level",
+            ),
+            _field(
+                "accreditation_raw",
+                "Accreditation (raw)",
+                accreditation.get("inputStr") if isinstance(accreditation, dict) else None,
+                source_path=f"{path}.accreditation.inputStr",
+            ),
+            _field(
+                "location",
+                "Location",
+                _obj_name(item.get("location")) or item.get("location"),
+                source_path=f"{path}.location",
+                value_type="object" if isinstance(item.get("location"), dict) else _value_type(item.get("location")),
+            ),
+            _field(
+                "grade",
+                "Grade / GPA",
+                item.get("grade"),
+                source_path=f"{path}.grade",
+                value_type="object" if isinstance(item.get("grade"), dict) else _value_type(item.get("grade")),
+            ),
+            *_date_range_fields(
+                dates,
+                source_path=f"{path}.dates" if item.get("dates") is not None else f"{path}.dateRange",
+            ),
         ]
         fields_of_study = _string_list(item.get("fieldsOfStudy"))
         if fields_of_study:
-            fields.append(_field("field_of_study", "Field of study", fields_of_study, source_path=f"{path}.fieldsOfStudy", value_type="list"))
+            fields.append(
+                _field(
+                    "field_of_study",
+                    "Field of study",
+                    fields_of_study,
+                    source_path=f"{path}.fieldsOfStudy",
+                    value_type="list",
+                )
+            )
         minors = _string_list(item.get("minors"))
         if minors:
-            fields.append(_field("minors", "Minors", minors, source_path=f"{path}.minors", value_type="list"))
-        known = {"id", "organization", "institution", "accreditation", "qualification", "level", "location", "grade", "dates", "dateRange", "fieldsOfStudy", "minors"}
+            fields.append(
+                _field(
+                    "minors",
+                    "Minors",
+                    minors,
+                    source_path=f"{path}.minors",
+                    value_type="list",
+                )
+            )
+        known = {
+            "id",
+            "organization",
+            "institution",
+            "accreditation",
+            "qualification",
+            "level",
+            "location",
+            "grade",
+            "dates",
+            "dateRange",
+            "fieldsOfStudy",
+            "minors",
+        }
         for key, value in item.items():
             if key in known:
                 continue
@@ -556,13 +704,49 @@ def _build_projects(data: Json) -> ReviewSection | None:
         name = _display_name(item, "projectName", "name", "title") or f"Project {idx + 1}"
         dates = item.get("dates") if isinstance(item.get("dates"), dict) else item.get("dateRange")
         fields = [
-            _field("name", "Project name", item.get("projectName") or item.get("name") or item.get("title"), source_path=f"{path}.projectName"),
-            _field("description", "Description", item.get("projectDescription") or item.get("description") or item.get("summary"), source_path=f"{path}.projectDescription"),
-            _field("location", "Location", _obj_name(item.get("location")) or item.get("location"), source_path=f"{path}.location", value_type="object" if isinstance(item.get("location"), dict) else _value_type(item.get("location"))),
-            _field("organization", "Organization", _obj_name(item.get("organization")) or item.get("organization"), source_path=f"{path}.organization"),
-            *_date_range_fields(dates, source_path=f"{path}.dates" if item.get("dates") is not None else f"{path}.dateRange"),
+            _field(
+                "name",
+                "Project name",
+                item.get("projectName") or item.get("name") or item.get("title"),
+                source_path=f"{path}.projectName",
+            ),
+            _field(
+                "description",
+                "Description",
+                item.get("projectDescription") or item.get("description") or item.get("summary"),
+                source_path=f"{path}.projectDescription",
+            ),
+            _field(
+                "location",
+                "Location",
+                _obj_name(item.get("location")) or item.get("location"),
+                source_path=f"{path}.location",
+                value_type="object" if isinstance(item.get("location"), dict) else _value_type(item.get("location")),
+            ),
+            _field(
+                "organization",
+                "Organization",
+                _obj_name(item.get("organization")) or item.get("organization"),
+                source_path=f"{path}.organization",
+            ),
+            *_date_range_fields(
+                dates,
+                source_path=f"{path}.dates" if item.get("dates") is not None else f"{path}.dateRange",
+            ),
         ]
-        known = {"id", "projectName", "name", "title", "projectDescription", "description", "summary", "location", "organization", "dates", "dateRange"}
+        known = {
+            "id",
+            "projectName",
+            "name",
+            "title",
+            "projectDescription",
+            "description",
+            "summary",
+            "location",
+            "organization",
+            "dates",
+            "dateRange",
+        }
         for key, value in item.items():
             if key in known:
                 continue
@@ -576,8 +760,22 @@ def _build_projects(data: Json) -> ReviewSection | None:
                     selected=not _is_empty(value),
                 )
             )
-        entries.append(_entry(label=name, fields=fields, source_path=path, source_data=item, confidence=_confidence(item)))
-    return _section(key="projects", label="Projects", entries=entries, source_path="data.projects", raw_source_data=items)
+        entries.append(
+            _entry(
+                label=name,
+                fields=fields,
+                source_path=path,
+                source_data=item,
+                confidence=_confidence(item),
+            )
+        )
+    return _section(
+        key="projects",
+        label="Projects",
+        entries=entries,
+        source_path="data.projects",
+        raw_source_data=items,
+    )
 
 
 def _build_generic_list_section(
@@ -611,17 +809,39 @@ def _build_generic_list_section(
                 )
             if not fields:
                 fields.append(_field("value", "Value", item, source_path=path, value_type="object"))
-            entries.append(_entry(label=entry_label, fields=fields, source_path=path, source_data=item, confidence=_confidence(item)))
+            entries.append(
+                _entry(
+                    label=entry_label,
+                    fields=fields,
+                    source_path=path,
+                    source_data=item,
+                    confidence=_confidence(item),
+                )
+            )
         else:
             entries.append(
                 _entry(
                     label=f"{label.rstrip('s')} {idx + 1}",
-                    fields=[_field("value", "Value", item, source_path=path, value_type=_value_type(item))],
+                    fields=[
+                        _field(
+                            "value",
+                            "Value",
+                            item,
+                            source_path=path,
+                            value_type=_value_type(item),
+                        )
+                    ],
                     source_path=path,
                     source_data=item,
                 )
             )
-    return _section(key=section_key, label=label, entries=entries, source_path=f"data.{data_key}", raw_source_data=items)
+    return _section(
+        key=section_key,
+        label=label,
+        entries=entries,
+        source_path=f"data.{data_key}",
+        raw_source_data=items,
+    )
 
 
 def _build_languages(data: Json) -> ReviewSection | None:
@@ -743,7 +963,13 @@ def build_extraction_review(
     try:
         personal = _build_personal_info(data)
     except Exception:
-        warnings.append(ReviewWarning(code="section_build_failed", message="Could not fully parse personal information; raw data was preserved for review when possible.", path="data.person"))
+        warnings.append(
+            ReviewWarning(
+                code="section_build_failed",
+                message="Could not fully parse personal information; raw data was preserved for review when possible.",
+                path="data.person",
+            )
+        )
     add(
         personal,
         "name",
@@ -758,71 +984,153 @@ def build_extraction_review(
         "headline",
     )
 
-    safe_add("summary", lambda: _single_value_section(
-        key="summary",
-        label="Summary",
-        field_key="summary",
-        field_label="Summary",
-        value=data.get("summary"),
-        source_path="data.summary",
-    ), "summary")
+    safe_add(
+        "summary",
+        lambda: _single_value_section(
+            key="summary",
+            label="Summary",
+            field_key="summary",
+            field_label="Summary",
+            value=data.get("summary"),
+            source_path="data.summary",
+        ),
+        "summary",
+    )
 
-    safe_add("objective", lambda: _single_value_section(
-        key="objective",
-        label="Objective",
-        field_key="objective",
-        field_label="Objective",
-        value=data.get("objective"),
-        source_path="data.objective",
-    ), "objective")
+    safe_add(
+        "objective",
+        lambda: _single_value_section(
+            key="objective",
+            label="Objective",
+            field_key="objective",
+            field_label="Objective",
+            value=data.get("objective"),
+            source_path="data.objective",
+        ),
+        "objective",
+    )
 
     safe_add("work experience", lambda: _build_work(data), "workExperience")
     safe_add("education", lambda: _build_education(data), "education")
     safe_add("projects", lambda: _build_projects(data), "projects")
     safe_add("skills", lambda: _build_skills(data), "skills")
-    safe_add("certifications", lambda: _build_generic_list_section(
-        data=data, data_key="certifications", section_key="certifications", label="Certifications",
-        name_keys=("name", "certification", "title"),
-    ), "certifications")
+    safe_add(
+        "certifications",
+        lambda: _build_generic_list_section(
+            data=data,
+            data_key="certifications",
+            section_key="certifications",
+            label="Certifications",
+            name_keys=("name", "certification", "title"),
+        ),
+        "certifications",
+    )
     safe_add("languages", lambda: _build_languages(data), "languages", "languageCodes")
-    safe_add("achievements", lambda: _build_generic_list_section(
-        data=data, data_key="achievements", section_key="achievements", label="Achievements",
-        name_keys=("name", "title"),
-    ), "achievements")
-    safe_add("publications", lambda: _build_generic_list_section(
-        data=data, data_key="publications", section_key="publications", label="Publications",
-        name_keys=("name", "title"),
-    ), "publications")
-    safe_add("volunteer experience", lambda: _build_generic_list_section(
-        data=data, data_key="volunteerWork", section_key="volunteer", label="Volunteer experience",
-        name_keys=("organization", "role", "title"),
-    ), "volunteerWork")
-    safe_add("associations", lambda: _build_generic_list_section(
-        data=data, data_key="associations", section_key="associations", label="Associations",
-        name_keys=("name", "organization", "title"),
-    ), "associations")
-    safe_add("references", lambda: _build_generic_list_section(
-        data=data, data_key="referees", section_key="referees", label="References",
-        name_keys=("name", "fullName"),
-    ), "referees")
-    safe_add("patents", lambda: _build_generic_list_section(
-        data=data, data_key="patents", section_key="patents", label="Patents",
-        name_keys=("name", "title"),
-    ), "patents")
+    safe_add(
+        "achievements",
+        lambda: _build_generic_list_section(
+            data=data,
+            data_key="achievements",
+            section_key="achievements",
+            label="Achievements",
+            name_keys=("name", "title"),
+        ),
+        "achievements",
+    )
+    safe_add(
+        "publications",
+        lambda: _build_generic_list_section(
+            data=data,
+            data_key="publications",
+            section_key="publications",
+            label="Publications",
+            name_keys=("name", "title"),
+        ),
+        "publications",
+    )
+    safe_add(
+        "volunteer experience",
+        lambda: _build_generic_list_section(
+            data=data,
+            data_key="volunteerWork",
+            section_key="volunteer",
+            label="Volunteer experience",
+            name_keys=("organization", "role", "title"),
+        ),
+        "volunteerWork",
+    )
+    safe_add(
+        "associations",
+        lambda: _build_generic_list_section(
+            data=data,
+            data_key="associations",
+            section_key="associations",
+            label="Associations",
+            name_keys=("name", "organization", "title"),
+        ),
+        "associations",
+    )
+    safe_add(
+        "references",
+        lambda: _build_generic_list_section(
+            data=data,
+            data_key="referees",
+            section_key="referees",
+            label="References",
+            name_keys=("name", "fullName"),
+        ),
+        "referees",
+    )
+    safe_add(
+        "patents",
+        lambda: _build_generic_list_section(
+            data=data,
+            data_key="patents",
+            section_key="patents",
+            label="Patents",
+            name_keys=("name", "title"),
+        ),
+        "patents",
+    )
 
     # Preserve any remaining unknown top-level fields.
     try:
         add(_build_additional_info(data, used_keys))
     except Exception:
-        warnings.append(ReviewWarning(code="unknown_fields_capture_failed", message="Some extracted fields could not be organized automatically; raw extracted data was preserved.", path="data"))
+        warnings.append(
+            ReviewWarning(
+                code="unknown_fields_capture_failed",
+                message="Some extracted fields could not be organized automatically; raw extracted data was preserved.",
+                path="data",
+            )
+        )
         if data:
-            sections.append(_section(
-                key="additional_info",
-                label="Additional information",
-                entries=[_entry(label="Extracted data", fields=[_field("raw_data", "Raw extracted data", data, source_path="data", value_type="object", selected=False, editable=False)], source_path="data", source_data=data)],
-                source_path="data",
-                raw_source_data=data,
-            ))
+            sections.append(
+                _section(
+                    key="additional_info",
+                    label="Additional information",
+                    entries=[
+                        _entry(
+                            label="Extracted data",
+                            fields=[
+                                _field(
+                                    "raw_data",
+                                    "Raw extracted data",
+                                    data,
+                                    source_path="data",
+                                    value_type="object",
+                                    selected=False,
+                                    editable=False,
+                                )
+                            ],
+                            source_path="data",
+                            source_data=data,
+                        )
+                    ],
+                    source_path="data",
+                    raw_source_data=data,
+                )
+            )
     if not sections:
         warnings.append(
             ReviewWarning(

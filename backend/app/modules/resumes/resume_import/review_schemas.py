@@ -51,9 +51,7 @@ class ReviewField(BaseModel):
     key: str
     label: str
     value: JsonValue = None
-    value_type: Literal[
-        "string", "number", "boolean", "date", "object", "list", "null"
-    ] = "string"
+    value_type: Literal["string", "number", "boolean", "date", "object", "list", "null"] = "string"
     selected: bool = True
     editable: bool = True
     confidence: float | None = Field(default=None, ge=0.0, le=1.0)

@@ -1,9 +1,7 @@
-
 from __future__ import annotations
 
 import re
 from typing import Any
-
 
 # ---------------------------------------------------------
 # Rich text conversion
@@ -35,18 +33,22 @@ def to_richtext(value: str | None) -> dict[str, Any]:
         if paragraph_lines:
             text = " ".join(line.strip() for line in paragraph_lines)
             if text:
-                content.append({
-                    "type": "paragraph",
-                    "content": [{"type": "text", "text": text}],
-                })
+                content.append(
+                    {
+                        "type": "paragraph",
+                        "content": [{"type": "text", "text": text}],
+                    }
+                )
             paragraph_lines.clear()
 
     def flush_bullets() -> None:
         if bullet_items:
-            content.append({
-                "type": "bulletList",
-                "content": bullet_items.copy(),
-            })
+            content.append(
+                {
+                    "type": "bulletList",
+                    "content": bullet_items.copy(),
+                }
+            )
             bullet_items.clear()
 
     for line in lines:
@@ -64,16 +66,22 @@ def to_richtext(value: str | None) -> dict[str, Any]:
             bullet_text = match.group(1).strip()
 
             if bullet_text:
-                bullet_items.append({
-                    "type": "listItem",
-                    "content": [{
-                        "type": "paragraph",
-                        "content": [{
-                            "type": "text",
-                            "text": bullet_text,
-                        }],
-                    }],
-                })
+                bullet_items.append(
+                    {
+                        "type": "listItem",
+                        "content": [
+                            {
+                                "type": "paragraph",
+                                "content": [
+                                    {
+                                        "type": "text",
+                                        "text": bullet_text,
+                                    }
+                                ],
+                            }
+                        ],
+                    }
+                )
         else:
             flush_bullets()
             paragraph_lines.append(stripped)
@@ -90,6 +98,7 @@ def to_richtext(value: str | None) -> dict[str, Any]:
 # ---------------------------------------------------------
 # Date conversion
 # ---------------------------------------------------------
+
 
 def parse_date(value: dict[str, Any] | None) -> str | None:
     """
@@ -138,10 +147,7 @@ def parse_date_range(
     start = parse_date(value.get("start"))
     end_data = value.get("end")
 
-    current = (
-        isinstance(end_data, dict)
-        and end_data.get("current") is True
-    )
+    current = isinstance(end_data, dict) and end_data.get("current") is True
 
     end = None if current else parse_date(end_data)
 
