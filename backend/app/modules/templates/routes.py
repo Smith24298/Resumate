@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from app.database.dependencies import get_db
+from app.core.database.dependencies import get_db
 from app.modules.templates.schemas import ResumeTemplateResponse
 from app.modules.templates.services import list_active_templates
 

@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.database.dependencies import get_db
+from app.core.database.dependencies import get_db
 from app.modules.auth.dependencies import get_current_user
 from app.modules.users.models import User
 

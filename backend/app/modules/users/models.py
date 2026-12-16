@@ -6,7 +6,7 @@ from sqlalchemy import Boolean, DateTime, ForeignKey, String, func
 from sqlalchemy import Enum as SqlEnum
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.database.base import Base
+from app.core.database.base import Base
 
 
 class ThemePreference(StrEnum):

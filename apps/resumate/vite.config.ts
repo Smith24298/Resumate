@@ -10,7 +10,7 @@ export default defineConfig(({ mode }) => {
     '/api': {
       // Keep changeOrigin false so the browser's Host/Origin stay aligned with
       // the backend's same-origin check.
-      target: env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:8000',
+      target: env.VITE_API_PROXY_TARGET || 'http://backend:5000',
       changeOrigin: false,
     },
   }

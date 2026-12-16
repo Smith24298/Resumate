@@ -9,7 +9,7 @@ from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.database.dependencies import get_db
+from app.core.database.dependencies import get_db
 from app.modules.auth.dependencies import require_same_origin
 from app.modules.auth.schemas import (
     LoginRequest,

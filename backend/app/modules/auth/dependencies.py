@@ -13,7 +13,7 @@ from fastapi import Cookie, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.database.dependencies import get_db
+from app.core.database.dependencies import get_db
 from app.modules.auth.tokens import decode_access_token
 from app.modules.users.models import User
 

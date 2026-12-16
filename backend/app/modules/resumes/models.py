@@ -7,7 +7,7 @@ from sqlalchemy import Enum as SqlEnum
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.database.base import Base
+from app.core.database.base import Base
 
 # JSONB on PostgreSQL, plain JSON elsewhere (tests use SQLite).
 JsonColumn = JSON().with_variant(JSONB, "postgresql")

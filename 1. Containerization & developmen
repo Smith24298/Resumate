@@ -1,0 +1,138 @@
+1. Containerization & development environment
+0/12
+
+[ ] Create a backend Dockerfile
+[ ] Pin Python base image version
+[ ] Use uv and uv.lock for reproducible dependencies
+[ ] Create a .dockerignore file
+[ ] Configure Docker Compose for all services
+[ ] Configure environment variables using .env
+[ ] Create separate development and production Compose configurations
+[ ] Configure persistent Docker volumes
+[ ] Configure container health checks
+[ ] Configure service dependencies and startup order
+[ ] Understand Docker networks and service DNS
+[ ] Document one-command project startup
+
+2. Database infrastructure — PostgreSQL
+0/10
+
+[ ] Pin PostgreSQL image version
+[ ] Configure persistent database storage
+[ ] Configure development and test databases
+[ ] Review SQLAlchemy connection pooling
+[ ] Understand transactions and ACID properties
+[ ] Understand isolation levels and row locking
+[ ] Review indexes and query performance
+[ ] Add database backup and restore procedures
+[ ] Test database outage and recovery
+[ ] Review Alembic migration and rollback procedures
+
+3. Cache & message broker — Redis
+0/8
+
+[ ] Pin Redis image version
+[ ] Configure Redis service and persistent storage where needed
+[ ] Understand Redis data structures
+[ ] Understand cache-aside pattern
+[ ] Implement cache expiration and invalidation
+[ ] Implement API rate limiting
+[ ] Understand Redis as a message broker
+[ ] Test Redis outage and reconnection
+
+4. Background processing — Celery
+0/12
+
+[ ] Understand task queues and worker architecture
+[ ] Configure Celery application
+[ ] Create a dedicated worker Docker service
+[ ] Configure Redis broker connection
+[ ] Create and execute a basic task
+[ ] Integrate email sending
+[ ] Implement task retries and backoff
+[ ] Understand acknowledgements and delivery guarantees
+[ ] Implement idempotent task handling
+[ ] Test worker crashes and duplicate execution
+[ ] Understand task time limits and concurrency
+[ ] Decide whether a Celery result backend is needed
+
+5. Email & notification infrastructure
+0/9
+
+[ ] Choose email provider (e.g. Resend)
+[ ] Configure and verify sending domain
+[ ] Create reusable email templates
+[ ] Implement welcome and account emails
+[ ] Implement in-app notification database model
+[ ] Implement notification read/unread state
+[ ] Design notification preferences
+[ ] Add email delivery failure handling
+[ ] Understand provider webhooks and delivery events
+
+6. File & document storage
+0/10
+
+[ ] Design a storage abstraction
+[ ] Implement local development file storage
+[ ] Evaluate S3-compatible object storage
+[ ] Store uploaded files outside the database
+[ ] Generate safe unique object keys
+[ ] Implement file access permissions
+[ ] Implement temporary file cleanup
+[ ] Review upload size and file validation
+[ ] Understand signed URLs and expiration
+[ ] Test storage outage and recovery
+
+7. API security & reliability
+0/9
+
+[ ] Review JWT and refresh-token security
+[ ] Configure CORS and trusted hosts
+[ ] Implement rate limiting for sensitive endpoints
+[ ] Review request validation and payload limits
+[ ] Secure file upload endpoints
+[ ] Review authorization and resource ownership
+[ ] Configure secure production headers
+[ ] Avoid leaking internal errors or secrets
+[ ] Review dependency and image vulnerabilities
+
+8. Logging, monitoring & observability
+0/9
+
+[ ] Implement structured application logging
+[ ] Add request correlation IDs
+[ ] Add task/job correlation IDs
+[ ] Separate application and worker logs
+[ ] Implement liveness and readiness endpoints
+[ ] Monitor database and Redis health
+[ ] Track task failures and execution duration
+[ ] Add error reporting
+[ ] Understand metrics, traces and logs
+
+9. Deployment & production operations
+0/10
+
+[ ] Create production Docker configuration
+[ ] Configure reverse proxy and HTTPS
+[ ] Configure production secrets
+[ ] Set up CI for linting and tests
+[ ] Build and scan Docker images in CI
+[ ] Automate database migrations safely
+[ ] Configure deployment and rollback strategy
+[ ] Implement database backup automation
+[ ] Document disaster recovery
+[ ] Test deployment and recovery procedures
+
+10. Scaling & advanced system design
+0/10
+
+[ ] Understand horizontal and vertical scaling
+[ ] Understand load balancing
+[ ] Understand stateless API design
+[ ] Understand database bottlenecks
+[ ] Understand cache invalidation at scale
+[ ] Understand message ordering and delivery guarantees
+[ ] Study transactional outbox pattern
+[ ] Study distributed locking and coordination
+[ ] Evaluate Kubernetes
+[ ] Design capacity and load tests

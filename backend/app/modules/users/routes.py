@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.database.dependencies import get_db
+from app.core.database.dependencies import get_db
 from app.modules.auth.dependencies import get_current_user, require_same_origin
 from app.modules.auth.schemas import UserResponse
 from app.modules.users.models import User

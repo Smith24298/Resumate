@@ -8,7 +8,7 @@ import app.modules.resumes.models  # noqa: F401
 import app.modules.templates.models  # noqa: F401
 import app.modules.users.models  # noqa: F401
 from app.core.config import settings
-from app.database.base import Base
+from app.core.database.base import Base
 
 config = context.config
 

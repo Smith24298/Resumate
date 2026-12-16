@@ -19,16 +19,16 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
-from app.modules.resumes.document_validation import validate_resume_document
-from app.modules.resumes.models import Resume, ResumeImport, ResumeImportStatus
-from app.modules.resumes.resume_import.affinda_client import (
+from app.core.affinda.affinda_client import (
     AffindaClient,
     AffindaClientError,
     AffindaConnectionError,
     AffindaResponseError,
     AffindaTimeoutError,
 )
+from app.core.config import settings
+from app.modules.resumes.document_validation import validate_resume_document
+from app.modules.resumes.models import Resume, ResumeImport, ResumeImportStatus
 from app.modules.resumes.resume_import.confirm_builder import (
     build_canonical_resume_document,
 )

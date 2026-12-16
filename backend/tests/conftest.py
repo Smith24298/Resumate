@@ -1,11 +1,11 @@
 import pytest
+from backend.app.core.database.dependencies import get_db
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.database.dependencies import get_db
 from app.main import app
 
 

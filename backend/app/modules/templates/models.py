@@ -8,7 +8,7 @@ from sqlalchemy import JSON, Boolean, DateTime, String, Text, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.database.base import Base
+from app.core.database.base import Base
 
 # JSONB on PostgreSQL, plain JSON elsewhere (the E2E server uses SQLite).
 JsonColumn = JSON().with_variant(JSONB, "postgresql")

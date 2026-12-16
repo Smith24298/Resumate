@@ -2,7 +2,7 @@ import asyncio
 import json
 from pathlib import Path
 
-from app.modules.resumes.resume_import.affinda_client import (
+from backend.app.core.affinda.affinda_client import (
     AffindaClient,
 )
 
