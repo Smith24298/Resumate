@@ -1,12 +1,24 @@
+import os
+
 import pytest
-from backend.app.core.database.dependencies import get_db
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.database.base import Base
+from app.core.database.dependencies import get_db
+from app.core.database.model_registry import import_all_models
+from app.core.redis.rate_limit import reset_rate_limits
 from app.main import app
+
+import_all_models()
+
+# Automated tests never call external LLM APIs. Provider unit tests exercise
+# GroqProvider directly with mocked HTTP transports; AI feature tests run against
+# the deterministic offline engine unless explicitly overridden.
+settings.LLM_PROVIDER = "deterministic"
 
 
 def _database_target(url: str) -> tuple[str | None, int, str | None]:
@@ -35,10 +47,21 @@ def test_engine():
         settings.TEST_DATABASE_URL,
         pool_pre_ping=True,
     )
+    if os.environ.get("PYTEST_AUTOCREATE_TABLES") == "1":
+        # Opt-in convenience for isolated module-development databases.
+        # CI and integration runs always use Alembic migrations instead.
+        Base.metadata.create_all(bind=engine)
 
     yield engine
 
     engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limits_between_tests():
+    reset_rate_limits()
+    yield
+    reset_rate_limits()
 
 
 @pytest.fixture

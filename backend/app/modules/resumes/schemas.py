@@ -174,3 +174,32 @@ class ResumeExportRequest(BaseModel):
         if self.model_fields_set and "title" in self.model_fields_set and self.title is None:
             raise ValueError("Title cannot be null.")
         return self
+
+
+class DuplicateResumeRequest(BaseModel):
+    """Optional custom title for an atomically duplicated resume."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str | None = Field(default=None, max_length=255)
+
+    @field_validator("title")
+    @classmethod
+    def validate_optional_title(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        cleaned = value.strip()
+        return cleaned or None
+
+
+class ResumeImportSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    filename: str
+    status: str
+    resume_id: UUID | None
+    error_message: str | None
+    created_at: datetime
+    updated_at: datetime
+    confirmed_at: datetime | None

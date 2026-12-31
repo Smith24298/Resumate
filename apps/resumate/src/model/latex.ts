@@ -189,7 +189,7 @@ export function generateLatex(document: ResumeDocument): string {
   const source = parsed.success ? parsed.data : document;
   const options = source.template.options;
   const templateId = (source.template.id || 'classic').toLowerCase();
-  const modern = templateId === 'modern' || templateId === 'technical';
+  const modern = templateId === 'modern' || templateId === 'technical' || templateId === 'minimal-ats';
 
   const preamble = PREAMBLE
     .replace('%FONT%', fontSizeToLatex(options.fontSize))

@@ -248,7 +248,7 @@ test('shows save failures and retries without losing editor content', async ({ p
     .filter({ visible: true })
     .fill(updatedName)
   expect((await failedResponse).status()).toBe(503)
-  const retryButton = page.getByRole('button', { name: 'Save failed - Retry' })
+  const retryButton = page.getByRole('button', { name: /Save failed. Click to retry./ })
   await expect(retryButton).toBeVisible()
 
   const retryResponse = page.waitForResponse(
@@ -295,9 +295,9 @@ test('another user cannot open a resume and invalid resume IDs show an error', a
       response.request().method() === 'GET',
   )
   await otherUserPage.goto('/resume/not-a-uuid')
-  expect((await invalidIdResponse).status()).toBe(422)
+  expect((await invalidIdResponse).status()).toBe(404)
   await expect(
-    otherUserPage.getByRole('heading', { name: 'Could not open this resume' }),
+    otherUserPage.getByRole('heading', { name: 'Resume not found' }),
   ).toBeVisible()
   await otherUserPage.close()
 })

@@ -6,6 +6,7 @@ same-origin guard. Export may accept unsaved editor state but never trusts
 client-supplied LaTeX.
 """
 
+from typing import Literal
 from uuid import UUID
 
 from fastapi import (
@@ -13,6 +14,7 @@ from fastapi import (
     Depends,
     File,
     HTTPException,
+    Query,
     Response,
     UploadFile,
     status,
@@ -26,6 +28,7 @@ from app.modules.resumes.export_service import (
     pdf_filename,
 )
 from app.modules.resumes.latex_compiler import LatexCompilationError
+from app.modules.resumes.models import ResumeImportStatus
 from app.modules.resumes.resume_import.schemas import (
     ResumeImportResponse,
     ReviewPatchResponse,
@@ -34,15 +37,19 @@ from app.modules.resumes.resume_import.schemas import (
 from app.modules.resumes.resume_import.service import (
     ResumeImportAccessError,
     ResumeImportStateError,
+    cancel_resume_import,
     confirm_resume_import,
     create_resume_import,
     get_resume_import,
+    list_resume_imports,
     serialize_resume_import,
     update_resume_import_review,
 )
 from app.modules.resumes.schemas import (
+    DuplicateResumeRequest,
     ResumeCreate,
     ResumeExportRequest,
+    ResumeImportSummary,
     ResumeResponse,
     ResumeUpdate,
 )
@@ -50,6 +57,7 @@ from app.modules.resumes.security import ResumeAccessError
 from app.modules.resumes.services import (
     create_resume,
     delete_resume,
+    duplicate_resume,
     get_resume,
     get_user_resumes,
     update_resume,
@@ -84,6 +92,43 @@ async def create_resume_import_endpoint(
     file: UploadFile = File(...),
 ) -> ResumeImportResponse:
     record = await create_resume_import(db, user_id=current_user.id, file=file)
+    return serialize_resume_import(record)
+
+
+@router.get("/imports", response_model=list[ResumeImportSummary])
+def list_resume_imports_endpoint(
+    db: DatabaseSession,
+    current_user: CurrentUser,
+    status_filter: ResumeImportStatus | None = Query(default=None, alias="status"),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+) -> list[ResumeImportSummary]:
+    records = list_resume_imports(
+        db,
+        user_id=current_user.id,
+        status_filter=status_filter,
+        limit=limit,
+        offset=offset,
+    )
+    return [ResumeImportSummary.model_validate(record) for record in records]
+
+
+@router.post(
+    "/imports/{import_id}/cancel",
+    response_model=ResumeImportResponse,
+    dependencies=[Depends(require_same_origin)],
+)
+def cancel_resume_import_endpoint(
+    import_id: UUID,
+    db: DatabaseSession,
+    current_user: CurrentUser,
+) -> ResumeImportResponse:
+    try:
+        record = cancel_resume_import(db, import_id=import_id, user_id=current_user.id)
+    except ResumeImportAccessError as exc:
+        _raise_import_not_found(exc)
+    except ResumeImportStateError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     return serialize_resume_import(record)
 
 
@@ -173,8 +218,10 @@ def create_resume_endpoint(
 def get_user_resumes_endpoint(
     db: DatabaseSession,
     current_user: CurrentUser,
+    q: str | None = Query(default=None, max_length=200),
+    sort: Literal["updated_desc", "updated_asc", "created_desc", "created_asc", "title_asc", "title_desc"] = "updated_desc",
 ) -> list[ResumeResponse]:
-    resumes = get_user_resumes(db, current_user.id)
+    resumes = get_user_resumes(db, current_user.id, q=q, sort=sort)
 
     return [ResumeResponse.model_validate(resume) for resume in resumes]
 
@@ -218,6 +265,30 @@ def update_resume_endpoint(
         _raise_resume_not_found(exc)
 
     return ResumeResponse.model_validate(resume)
+
+
+@router.post(
+    "/{resume_id:uuid}/duplicate",
+    response_model=ResumeResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_same_origin)],
+)
+def duplicate_resume_endpoint(
+    resume_id: UUID,
+    db: DatabaseSession,
+    current_user: CurrentUser,
+    payload: DuplicateResumeRequest | None = None,
+) -> ResumeResponse:
+    try:
+        duplicate = duplicate_resume(
+            db,
+            resume_id,
+            current_user.id,
+            title=payload.title if payload is not None else None,
+        )
+    except ResumeAccessError as exc:
+        _raise_resume_not_found(exc)
+    return ResumeResponse.model_validate(duplicate)
 
 
 @router.delete(

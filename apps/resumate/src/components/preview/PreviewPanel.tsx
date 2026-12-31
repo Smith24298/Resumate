@@ -11,18 +11,31 @@ export interface PreviewPanelProps {
   document: ResumeDocument;
   initialMode?: PreviewMode;
   className?: string;
+  /** Section ids the user has touched; errors surface for these only. */
+  touchedSectionIds?: string[];
+  /** When true, every field-level error is shown. Defaults to true so a
+   *  standalone preview always reports validation problems. */
+  showAllErrors?: boolean;
 }
 
 export const PreviewPanel: React.FC<PreviewPanelProps> = ({
   document,
   initialMode = 'preview',
   className = '',
+  touchedSectionIds,
+  showAllErrors = true,
 }) => {
   const [mode, setMode] = useState<PreviewMode>(initialMode);
   const [zoom, setZoom] = useState<number>(0.80);
   const [copiedJson, setCopiedJson] = useState(false);
   const validatedDocument = useMemo(() => getValidatedDocument(document), [document]);
-  const validationErrors = useMemo(() => validateDocument(document), [document]);
+  const allValidationErrors = useMemo(() => validateDocument(document), [document]);
+  const touched = new Set(touchedSectionIds ?? []);
+  const validationErrors = showAllErrors
+    ? allValidationErrors
+    : Object.fromEntries(
+        Object.entries(allValidationErrors).filter(([sectionId]) => touched.has(sectionId)),
+      );
   const hasValidationErrors = Object.keys(validationErrors).length > 0;
 
   const handleCopyJson = async () => {

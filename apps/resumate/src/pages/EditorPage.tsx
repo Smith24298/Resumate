@@ -1,11 +1,14 @@
 // Loads `/resume/:id` into the document store and gates navigation on autosave:
-// in-app route changes and `beforeunload` call `flushSave()` first.
-import { useEffect, useRef, type ReactNode } from 'react'
+// in-app route changes and `beforeunload` call `flushSave()` first. When a save
+// fails or changes are still unsaved, an explicit confirm dialog asks the user
+// whether to leave anyway or stay — changes are never silently discarded.
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useBlocker, useParams } from 'react-router-dom'
 import { ArrowLeft, RotateCw } from 'lucide-react'
 import { EditorShell } from '../components/layout/EditorShell'
 import { ResumeCardSkeleton } from '../components/ui/Skeleton'
 import { useToast } from '../components/ui/toastContext'
+import { Dialog } from '../components/ui/Dialog'
 import { PATHS } from '../lib/routes'
 import { useDocumentStore } from '../store/documentStore'
 
@@ -19,6 +22,7 @@ export function EditorPage() {
   const retrySave = useDocumentStore((state) => state.retrySave)
   const { showToast } = useToast()
   const pendingRef = useRef(false)
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false)
 
   useEffect(() => {
     document.title = 'Editor — Resumate'
@@ -32,17 +36,37 @@ export function EditorPage() {
     pendingRef.current = status === 'ready' && saveStatus !== 'saved'
   }, [status, saveStatus])
 
-  // In-app navigation waits for an in-flight or debounced save.
+  // In-app navigation waits for an in-flight or debounced save. When the save
+  // fails or changes remain unsaved, an explicit confirm dialog decides whether
+  // to proceed or stay on the page.
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       pendingRef.current && currentLocation.pathname !== nextLocation.pathname,
   )
 
   useEffect(() => {
-    if (blocker.state === 'blocked') {
-      void flushSave().finally(() => blocker.proceed())
+    if (blocker.state !== 'blocked') return
+    let proceeded = false
+    void flushSave().then(() => {
+      const { saveStatus } = useDocumentStore.getState()
+      const stillUnsaved = saveStatus === 'dirty' || saveStatus === 'error'
+      if (!stillUnsaved) {
+        proceeded = true
+        blocker.proceed()
+      } else {
+        setShowLeaveConfirm(true)
+      }
+    })
+    return () => {
+      if (!proceeded) blocker.reset?.()
     }
   }, [blocker, flushSave])
+
+  const handleLeaveConfirm = (leave: boolean) => {
+    setShowLeaveConfirm(false)
+    if (leave) blocker.proceed?.()
+    else blocker.reset?.()
+  }
 
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -103,7 +127,38 @@ export function EditorPage() {
     )
   }
 
-  return <EditorShell resumeId={id} />
+  return (
+    <>
+      <EditorShell resumeId={id} />
+      <Dialog
+        open={showLeaveConfirm}
+        onClose={() => setShowLeaveConfirm(false)}
+        title="Unsaved changes"
+        description={
+          saveStatus === 'error'
+            ? `Your changes could not be saved${error ? `: ${error}` : ''}. Leaving will discard them.`
+            : 'You have unsaved changes. Leaving will discard them.'
+        }
+      >
+        <div className="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => handleLeaveConfirm(false)}
+            className="rounded-md border border-border-hairline bg-pure-white px-4 py-2 text-sm font-medium text-main-text hover:bg-soft-mint"
+          >
+            Stay
+          </button>
+          <button
+            type="button"
+            onClick={() => handleLeaveConfirm(true)}
+            className="rounded-md bg-primary-teal px-4 py-2 text-sm font-semibold text-on-primary-teal hover:bg-secondary-teal"
+          >
+            Leave anyway
+          </button>
+        </div>
+      </Dialog>
+    </>
+  )
 }
 
 function StatePage({

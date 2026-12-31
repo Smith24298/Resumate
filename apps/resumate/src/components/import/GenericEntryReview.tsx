@@ -8,15 +8,19 @@ import { ReviewFieldEditor } from './ReviewFieldEditor'
 interface GenericEntryReviewProps {
   entry: ReviewEntry
   disabled: boolean
+  entryDisabled?: boolean
   onFieldChange: (fieldId: string, value: ReviewField['value']) => void
   onFieldSelect: (fieldId: string, selected: boolean) => void
+  onEntrySelect?: (entryId: string, selected: boolean) => void
 }
 
 export function GenericEntryReview({
   entry,
   disabled,
+  entryDisabled,
   onFieldChange,
   onFieldSelect,
+  onEntrySelect,
 }: GenericEntryReviewProps) {
   const [editing, setEditing] = useState(false)
 
@@ -43,9 +47,9 @@ export function GenericEntryReview({
             <input
               type="checkbox"
               checked={entry.selected}
-              onChange={(e) => onFieldSelect(entry.id, e.target.checked)}
+              onChange={(e) => onEntrySelect?.(entry.id, e.target.checked)}
               className="shrink-0 rounded border-border-hairline text-primary-teal focus:ring-primary-teal"
-              disabled={disabled}
+              disabled={entryDisabled}
               aria-label={`Include ${entry.label ?? 'this item'}`}
             />
             {editing ? (

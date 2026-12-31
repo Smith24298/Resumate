@@ -5,6 +5,18 @@
  * validation errors. `mutate()` updates the document and schedules a debounced
  * save; `runSave()` serializes writes through `activeRepository` and coalesces
  * the newest edit made while a save is in flight.
+ *
+ * Autosave rules:
+ * - Only canonical, valid documents are persisted (`DocumentSchema` plus a
+ *   non-empty title of at most 255 characters). Invalid edits are kept locally
+ *   but never sent to the backend, and never flip the store to an `'error'`
+ *   state merely because the document is temporarily incomplete.
+ * - Saves are serialized and de-duplicated by serialized document content so
+ *   unchanged saves are skipped and out-of-order responses cannot overwrite
+ *   newer content.
+ * - Field-level validation errors are only surfaced for sections the user has
+ *   touched (or every section when `validate()` / `showAllErrors` is active),
+ *   so idle or untouched fields never produce validation noise.
  */
 import { create } from 'zustand';
 import { activeRepository } from '../data/activeRepository';
@@ -31,6 +43,14 @@ export type SaveStatus = 'saved' | 'saving' | 'dirty' | 'error';
 
 export const AUTOSAVE_DEBOUNCE_MS = 800;
 
+// A document is persistable only when it conforms to the canonical schema and
+// has a meaningful, length-bounded title.
+function isCanonicallyValid(doc: ResumeDocument): boolean {
+  if (!DocumentSchema.safeParse(doc).success) return false;
+  const title = typeof doc.meta?.title === 'string' ? doc.meta.title.trim() : '';
+  return title.length > 0 && title.length <= 255;
+}
+
 export interface DocumentState {
   status: LoadStatus;
   doc: ResumeDocument | null;
@@ -42,6 +62,11 @@ export interface DocumentState {
   history: ResumeDocument[];
   future: ResumeDocument[];
   validationErrors: ValidationErrors;
+
+  /** Section ids the user has directly edited; errors surface for these only. */
+  touchedSectionIds: string[];
+  /** When true, every field-level error is shown (triggered by `validate()`). */
+  showAllErrors: boolean;
 
   loadResume: (id: string) => Promise<void>;
   retrySave: () => Promise<void>;
@@ -103,6 +128,22 @@ function runValidation(document: ResumeDocument): ValidationErrors {
   }
 
   return errors;
+}
+
+/** Returns validation errors limited to touched sections unless showing all. */
+function filteredValidationErrors(
+  document: ResumeDocument,
+  touchedSectionIds: string[],
+  showAllErrors: boolean,
+): ValidationErrors {
+  const all = runValidation(document);
+  if (showAllErrors) return all;
+  const touched = new Set(touchedSectionIds);
+  const result: ValidationErrors = {};
+  for (const [key, messages] of Object.entries(all)) {
+    if (touched.has(key)) result[key] = messages;
+  }
+  return result;
 }
 
 function moveArrayItem<T>(items: T[], fromIndex: number, toIndex: number): T[] {
@@ -228,6 +269,11 @@ let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 let inFlight: Promise<void> | null = null;
 let queuedDocument: ResumeDocument | null = null;
 
+// Serialized JSON of the document that was last successfully persisted for the
+// active resume. Used to skip unchanged saves and to know whether the current
+// edits have been persisted.
+let lastSavedJson: string | null = null;
+
 export const useDocumentStore = create<DocumentState>((set, get) => {
   function clearDebounce(): void {
     if (debounceTimer !== null) {
@@ -236,24 +282,47 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
     }
   }
 
+  function resetPersistedTracking(): void {
+    lastSavedJson = null;
+  }
+
   async function runSave(override?: ResumeDocument): Promise<void> {
     const state = get();
     const id = activeId;
     if (!id || state.status !== 'ready' || !state.doc) return;
 
+    const target = cloneDocument(override ?? state.doc);
+
+    // Never persist an invalid canonical document: keep edits local, stay
+    // 'dirty', and do not record an error state merely for being incomplete.
+    if (!isCanonicallyValid(target)) {
+      set({ saveStatus: 'dirty', error: null });
+      return;
+    }
+
+    const currentJson = JSON.stringify(target);
+    if (currentJson === lastSavedJson) {
+      // Nothing changed since the last successful persist.
+      if (activeId === id) set({ saveStatus: 'saved', error: null });
+      return;
+    }
+
     if (inFlight) {
-      queuedDocument = cloneDocument(override ?? state.doc);
+      // One save at a time; remember only the newest edit made during the save.
+      queuedDocument = target;
       return;
     }
 
     clearDebounce();
-    const target = cloneDocument(override ?? state.doc);
     set({ saveStatus: 'saving', error: null });
 
     const task = (async () => {
       try {
         const summary = await activeRepository.save(id, target);
-        if (activeId === id) set({ lastSavedAt: new Date(summary.updatedAt) });
+        if (activeId === id) {
+          lastSavedJson = currentJson;
+          set({ lastSavedAt: new Date(summary.updatedAt), saveStatus: 'saved', error: null });
+        }
       } catch (error) {
         if (activeId === id) set({ saveStatus: 'error', error: errorMessage(error) });
       }
@@ -273,7 +342,7 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
       await runSave(next);
       return;
     }
-    if (get().saveStatus !== 'error') set({ saveStatus: 'saved' });
+    // `runSave` already set 'saved' on success or 'error' on failure above.
   }
 
   function scheduleSave(document: ResumeDocument): void {
@@ -284,26 +353,41 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
       return;
     }
     clearDebounce();
+    // Defer the network save while the document is canonically invalid; local
+    // edits are preserved and the timer starts once the document becomes valid.
+    if (!isCanonicallyValid(document)) return;
     debounceTimer = setTimeout(() => {
       debounceTimer = null;
       void runSave();
     }, AUTOSAVE_DEBOUNCE_MS);
   }
 
+  function touchSection(sectionId: string | null | undefined): string[] {
+    if (!sectionId) return get().touchedSectionIds;
+    const state = get();
+    if (state.touchedSectionIds.includes(sectionId)) return state.touchedSectionIds;
+    return [...state.touchedSectionIds, sectionId];
+  }
+
   function mutate(
     updater: (document: ResumeDocument) => ResumeDocument,
     selectedSectionId?: string | null,
+    touchedSectionId?: string | null,
   ): void {
     const state = get();
     if (!state.doc) return;
     const previous = state.doc;
     const next = updater(cloneDocument(previous));
+    if (JSON.stringify(next) === JSON.stringify(previous)) return; // unchanged: no history, no save
+
+    const touched = touchSection(touchedSectionId);
     set({
       doc: next,
       history: [...state.history.slice(-49), previous],
       future: [],
-      validationErrors: runValidation(next),
+      validationErrors: filteredValidationErrors(next, touched, state.showAllErrors),
       saveStatus: 'dirty',
+      touchedSectionIds: touched,
       ...(selectedSectionId !== undefined ? { selectedSectionId } : {}),
     });
     scheduleSave(next);
@@ -324,11 +408,14 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
     history: [],
     future: [],
     validationErrors: {},
+    touchedSectionIds: [],
+    showAllErrors: false,
 
     loadResume: async (id) => {
       if (inFlight) await inFlight;
       clearDebounce();
       queuedDocument = null;
+      resetPersistedTracking();
       const switching = activeId !== id;
       activeId = id;
       set({
@@ -336,7 +423,15 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
         error: null,
         saveStatus: 'saved',
         ...(switching
-          ? { doc: null, selectedSectionId: null, history: [], future: [], validationErrors: {} }
+          ? {
+              doc: null,
+              selectedSectionId: null,
+              history: [],
+              future: [],
+              validationErrors: {},
+              touchedSectionIds: [],
+              showAllErrors: false,
+            }
           : {}),
       });
 
@@ -351,10 +446,12 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
           status: 'ready',
           doc: document,
           selectedSectionId: document.sections[0]?.id ?? null,
-          validationErrors: runValidation(document),
+          validationErrors: {},
           saveStatus: 'saved',
           lastSavedAt: null,
           error: null,
+          touchedSectionIds: [],
+          showAllErrors: false,
         });
       } catch (error) {
         if (activeId === id) set({ status: 'error', error: errorMessage(error) });
@@ -396,6 +493,7 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
           return { ...document, sections };
         },
         section.id,
+        section.id,
       ),
 
     removeSection: (id) => {
@@ -420,10 +518,11 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
     toggleVisibility: (id) =>
       mutate((document) =>
         mapSection(document, id, (section) => ({ ...section, visible: !section.visible })),
+        id,
       ),
 
     updateSection: (id, updater) =>
-      mutate((document) => mapSection(document, id, updater)),
+      mutate((document) => mapSection(document, id, updater), undefined, id),
 
     replaceSection: (id, section) => {
       const state = get();
@@ -448,6 +547,7 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
       mutate(
         (document) => mapSection(document, id, () => nextSection),
         state.selectedSectionId === id ? nextSection.id : undefined,
+        nextSection.id,
       );
       return { ok: true };
     },
@@ -455,7 +555,7 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
     addItem: (sectionId, item) => {
       const section = get().doc?.sections.find((candidate) => candidate.id === sectionId);
       if (!section || section.shape === 'richtext') return;
-      mutate((document) => mapSection(document, sectionId, (current) => appendItem(current, item)));
+      mutate((document) => mapSection(document, sectionId, (current) => appendItem(current, item)), undefined, sectionId);
     },
 
     removeItem: (sectionId, itemId) => {
@@ -463,6 +563,8 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
       if (!section || !itemIds(section).includes(itemId)) return;
       mutate((document) =>
         mapSection(document, sectionId, (current) => removeItemFromSection(current, itemId)),
+        undefined,
+        sectionId,
       );
     },
 
@@ -475,6 +577,8 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
         mapSection(document, sectionId, (current) =>
           reorderSectionItems(current, activeId, overId),
         ),
+        undefined,
+        sectionId,
       );
     },
 
@@ -504,7 +608,7 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
         doc: previous,
         history: state.history.slice(0, -1),
         future: [state.doc, ...state.future].slice(0, 50),
-        validationErrors: runValidation(previous),
+        validationErrors: filteredValidationErrors(previous, state.touchedSectionIds, state.showAllErrors),
       });
       scheduleUndoRedo(previous);
     },
@@ -517,26 +621,29 @@ export const useDocumentStore = create<DocumentState>((set, get) => {
         doc: next,
         history: [...state.history.slice(-49), state.doc],
         future: state.future.slice(1),
-        validationErrors: runValidation(next),
+        validationErrors: filteredValidationErrors(next, state.touchedSectionIds, state.showAllErrors),
       });
       scheduleUndoRedo(next);
     },
 
     resetToSample: () => {
       const sample = createSampleDocument(sampleResumeDocument.meta.title);
-      mutate(() => sample, sample.sections[0]?.id ?? null);
+      resetPersistedTracking();
+      mutate(() => sample, sample.sections[0]?.id ?? null, sample.sections[0]?.id ?? null);
     },
 
     clearAll: () => {
+      resetPersistedTracking();
       const emptyDocument = createBlankDocument('Untitled Resume');
       emptyDocument.sections = [];
-      mutate(() => emptyDocument, null);
+      mutate(() => emptyDocument, null, null);
     },
 
     validate: () => {
-      if (!get().doc) return false;
-      const validationErrors = runValidation(get().doc!);
-      set({ validationErrors });
+      const state = get();
+      if (!state.doc) return false;
+      const validationErrors = runValidation(state.doc);
+      set({ validationErrors, showAllErrors: true });
       return Object.keys(validationErrors).length === 0;
     },
   };

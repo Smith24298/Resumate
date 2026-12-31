@@ -10,6 +10,8 @@ Confirmation/canonical mapping is intentionally deferred to Phase 4.
 
 from __future__ import annotations
 
+import io
+import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID
@@ -113,6 +115,47 @@ def _validate_upload(filename: str, content_type: str | None, size: int) -> None
         )
 
 
+MAX_DOCX_UNCOMPRESSED_BYTES = 100 * 1024 * 1024
+
+
+def _validate_magic_bytes(ext: str, data: bytes) -> None:
+    """Verify uploaded bytes actually match the claimed container format."""
+
+    if ext == ".pdf":
+        if not data.startswith(b"%PDF-"):
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Uploaded file is not a valid PDF (missing %PDF header).",
+            )
+        return
+
+    if ext == ".docx":
+        if not data.startswith(b"PK\x03\x04"):
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Uploaded file is not a valid DOCX archive.",
+            )
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                names = set(archive.namelist())
+                uncompressed = sum(info.file_size for info in archive.infolist())
+                if uncompressed > max(settings.RESUME_IMPORT_MAX_BYTES * 20, MAX_DOCX_UNCOMPRESSED_BYTES):
+                    raise HTTPException(
+                        status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                        detail="DOCX archive expands beyond the allowed size.",
+                    )
+                if "[Content_Types].xml" not in names or "word/document.xml" not in names:
+                    raise HTTPException(
+                        status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                        detail="Uploaded DOCX archive is missing Word document parts.",
+                    )
+        except zipfile.BadZipFile as exc:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Uploaded file is not a readable DOCX archive.",
+            ) from exc
+
+
 async def _read_upload(file: UploadFile) -> tuple[bytes, str, str | None, int]:
     filename = file.filename or "resume"
     content_type = file.content_type
@@ -134,6 +177,7 @@ async def _read_upload(file: UploadFile) -> tuple[bytes, str, str | None, int]:
     data = b"".join(chunks)
     size = len(data)
     _validate_upload(filename, content_type, size)
+    _validate_magic_bytes(Path(filename).suffix.lower(), data)
     return data, filename, content_type, size
 
 
@@ -353,6 +397,34 @@ def get_resume_import(db: Session, *, import_id: UUID, user_id: UUID) -> ResumeI
     return _get_owned_import(db, import_id, user_id)
 
 
+def list_resume_imports(
+    db: Session,
+    *,
+    user_id: UUID,
+    status_filter: ResumeImportStatus | None = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> list[ResumeImport]:
+    stmt = select(ResumeImport).where(ResumeImport.user_id == user_id)
+    if status_filter is not None:
+        stmt = stmt.where(ResumeImport.status == status_filter)
+    stmt = stmt.order_by(ResumeImport.created_at.desc(), ResumeImport.id.desc()).limit(limit).offset(offset)
+    return list(db.scalars(stmt).all())
+
+
+def cancel_resume_import(db: Session, *, import_id: UUID, user_id: UUID) -> ResumeImport:
+    record = _get_owned_import_for_update(db, import_id, user_id)
+    if record.status == ResumeImportStatus.CANCELLED:
+        return record
+    if record.status != ResumeImportStatus.REVIEW_PENDING:
+        raise ResumeImportStateError("Only pending imports can be cancelled.")
+    record.status = ResumeImportStatus.CANCELLED
+    record.updated_at = datetime.now(UTC)
+    db.commit()
+    db.refresh(record)
+    return record
+
+
 def update_resume_import_review(
     db: Session,
     *,
@@ -433,6 +505,16 @@ def confirm_resume_import(
     db.add(resume)
     try:
         db.flush()  # get resume.id without committing
+        from app.modules.versions.models import VersionSourceType
+        from app.modules.versions.services import create_version_snapshot
+
+        create_version_snapshot(
+            db,
+            resume,
+            source_type=VersionSourceType.IMPORT,
+            change_summary=f"Imported from {record.filename}"[:500],
+            deduplicate=False,
+        )
         record.resume_id = resume.id
         record.status = ResumeImportStatus.CONFIRMED
         record.confirmed_at = datetime.now(UTC)

@@ -10,19 +10,18 @@ from os.path import abspath, dirname, join
 from uuid import UUID
 
 import uvicorn
-from backend.app.core.database.base import Base
-from backend.app.core.database.session import SessionLocal, engine
 from sqlalchemy.engine import make_url
 
-import app.modules.auth.models  # noqa: F401
-import app.modules.resumes.models  # noqa: F401
-import app.modules.templates.models  # noqa: F401
-import app.modules.users.models  # noqa: F401
 from app.core.config import settings
+from app.core.database.base import Base
+from app.core.database.model_registry import import_all_models
+from app.core.database.session import SessionLocal, engine
 from app.modules.auth.security import hash_password
 from app.modules.resumes.models import ResumeImport, ResumeImportStatus
 from app.modules.templates.services import seed_default_templates
 from app.modules.users.models import User
+
+import_all_models()
 
 currentDir = dirname(abspath(__file__))
 e2eDataDir = abspath(join(currentDir, "../../apps/resumate/node_modules/.cache/resumate-e2e"))

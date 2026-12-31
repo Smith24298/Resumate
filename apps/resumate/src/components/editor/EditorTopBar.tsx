@@ -24,6 +24,7 @@ export function EditorTopBar({ resumeId }: { resumeId: string }) {
   const undo = useDocumentStore((state) => state.undo)
   const redo = useDocumentStore((state) => state.redo)
   const setTemplate = useDocumentStore((state) => state.setTemplate)
+  const validate = useDocumentStore((state) => state.validate)
   const { showToast } = useToast()
   const { templates, status: templatesStatus } = useTemplates()
   const [exportingPdf, setExportingPdf] = useState(false)
@@ -35,7 +36,12 @@ export function EditorTopBar({ resumeId }: { resumeId: string }) {
     'rounded p-1.5 text-secondary-text hover:bg-soft-mint hover:text-primary-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal disabled:opacity-30 disabled:cursor-not-allowed'
 
   const handleDownloadPdf = async () => {
-    if (!validated || exportingPdf) return
+    if (exportingPdf) return
+    if (!validated) {
+      // Surface validation errors so the user knows what to fix before export.
+      validate()
+      return
+    }
     setExportingPdf(true)
     try {
       const { blob, filename } = await resumeApi.exportPdf(resumeId, {
@@ -114,7 +120,10 @@ export function EditorTopBar({ resumeId }: { resumeId: string }) {
         disabled={!validated}
         title={validated ? 'Download this resume as JSON' : 'Fix validation errors before exporting'}
         onClick={() => {
-          if (!validated) return
+          if (!validated) {
+            validate()
+            return
+          }
           downloadJson(validated, `${safeFileName(validated.meta.title)}.json`)
         }}
         className="inline-flex items-center gap-1.5 rounded border border-border-hairline bg-pure-white px-2.5 py-1.5 text-xs font-medium text-main-text hover:border-primary-teal hover:bg-soft-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal disabled:cursor-not-allowed disabled:opacity-40"

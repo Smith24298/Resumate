@@ -8,6 +8,8 @@ import { EditorTopBar } from "../editor/EditorTopBar";
 
 export function EditorShell({ resumeId }: { resumeId: string }) {
   const doc = useDocumentStore((state) => state.doc);
+  const touchedSectionIds = useDocumentStore((state) => state.touchedSectionIds);
+  const showAllErrors = useDocumentStore((state) => state.showAllErrors);
   const [mobileTab, setMobileTab] = useState<MobileTab>("edit");
 
   const [sidebarWidth, setSidebarWidth] = useState(280);
@@ -106,7 +108,12 @@ export function EditorShell({ resumeId }: { resumeId: string }) {
           style={{ width: previewWidth }}
         >
           <div className="h-full min-w-0 p-3 overflow-x-auto">
-            <PreviewPanel document={doc} className="h-full min-w-0" />
+            <PreviewPanel
+              document={doc}
+              className="h-full min-w-0"
+              touchedSectionIds={touchedSectionIds}
+              showAllErrors={showAllErrors}
+            />
           </div>
         </div>
       </div>
@@ -128,7 +135,12 @@ export function EditorShell({ resumeId }: { resumeId: string }) {
 
           {mobileTab === "preview" && (
             <div className="h-full overflow-auto p-3">
-              <PreviewPanel document={doc} className="min-h-[60vh] w-full" />
+              <PreviewPanel
+                document={doc}
+                className="min-h-[60vh] w-full"
+                touchedSectionIds={touchedSectionIds}
+                showAllErrors={showAllErrors}
+              />
             </div>
           )}
         </div>

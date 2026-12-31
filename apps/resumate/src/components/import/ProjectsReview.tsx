@@ -7,8 +7,10 @@ import { ReviewFieldEditor } from './ReviewFieldEditor'
 interface ProjectsReviewProps {
   entry: ReviewEntry
   disabled: boolean
+  entryDisabled?: boolean
   onFieldChange: (fieldId: string, value: ReviewField['value']) => void
   onFieldSelect: (fieldId: string, selected: boolean) => void
+  onEntrySelect?: (entryId: string, selected: boolean) => void
 }
 
 function getField(entry: ReviewEntry, key: string): ReviewField | undefined {
@@ -65,8 +67,9 @@ function EditIcon() {
 export function ProjectsReview({
   entry,
   disabled,
+  entryDisabled,
   onFieldChange,
-  onFieldSelect,
+  onEntrySelect,
 }: ProjectsReviewProps) {
   const nameField = getField(entry, 'name') ?? fallbackField('name', 'Project name', '', 'string')
   const orgField = getField(entry, 'organization') ?? fallbackField('organization', 'Organization', '', 'string')
@@ -128,9 +131,9 @@ export function ProjectsReview({
             <input
               type="checkbox"
               checked={entry.selected}
-              onChange={(e) => onFieldSelect(entry.id, e.target.checked)}
+              onChange={(e) => onEntrySelect?.(entry.id, e.target.checked)}
               className="shrink-0 rounded border-border-hairline text-primary-teal focus:ring-primary-teal"
-              disabled={disabled}
+              disabled={entryDisabled}
               aria-label={`Include ${entry.label ?? 'this project'}`}
             />
             {editing ? (

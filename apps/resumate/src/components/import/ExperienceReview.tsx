@@ -6,9 +6,13 @@ import { ReviewFieldEditor } from './ReviewFieldEditor'
 
 interface ExperienceReviewProps {
   entry: ReviewEntry
+  /** Disables the entry's editable fields and action buttons. */
   disabled: boolean
+  /** Disables only the entry include-checkbox. */
+  entryDisabled?: boolean
   onFieldChange: (fieldId: string, value: ReviewField['value']) => void
   onFieldSelect: (fieldId: string, selected: boolean) => void
+  onEntrySelect?: (entryId: string, selected: boolean) => void
 }
 
 function getField(entry: ReviewEntry, key: string): ReviewField | undefined {
@@ -65,8 +69,9 @@ function EditIcon() {
 export function ExperienceReview({
   entry,
   disabled,
+  entryDisabled,
   onFieldChange,
-  onFieldSelect,
+  onEntrySelect,
 }: ExperienceReviewProps) {
   const titleField = getField(entry, 'job_title') ?? fallbackField('job_title', 'Job title', '', 'string')
   const orgField = getField(entry, 'organization') ?? fallbackField('organization', 'Company / organization', '', 'string')
@@ -130,9 +135,9 @@ export function ExperienceReview({
             <input
               type="checkbox"
               checked={entry.selected}
-              onChange={(e) => onFieldSelect(entry.id, e.target.checked)}
+              onChange={(e) => onEntrySelect?.(entry.id, e.target.checked)}
               className="shrink-0 rounded border-border-hairline text-primary-teal focus:ring-primary-teal"
-              disabled={disabled}
+              disabled={entryDisabled}
               aria-label={`Include ${entry.label ?? 'this experience'}`}
             />
             {editing ? (

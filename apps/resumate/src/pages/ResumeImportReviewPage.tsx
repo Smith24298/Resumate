@@ -457,12 +457,13 @@ export function ResumeImportReviewPage() {
               onFieldChange={(fieldId: string, value: ReviewField['value']) => {
                 const sectionEntry = review.sections.find((s) => s.id === section.id)
                 const entry = sectionEntry?.entries.find((e) => e.fields.some((f) => f.id === fieldId))
+                if (!entry) return
                 updateReview((current) => ({
                   ...current,
                   sections: setFieldValue(
                     current.sections,
                     section.id,
-                    entry!.id,
+                    entry.id,
                     fieldId,
                     value,
                   ),
@@ -471,13 +472,14 @@ export function ResumeImportReviewPage() {
               onFieldSelect={(fieldId: string, selected: boolean) => {
                 const sectionEntry = review.sections.find((s) => s.id === section.id)
                 const entry = sectionEntry?.entries.find((e) => e.fields.some((f) => f.id === fieldId))
+                if (!entry) return
                 updateReview((current) => {
                   return {
                     ...current,
                     sections: setFieldSelected(
                       current.sections,
                       section.id,
-                      entry!.id,
+                      entry.id,
                       fieldId,
                       selected,
                     ),
