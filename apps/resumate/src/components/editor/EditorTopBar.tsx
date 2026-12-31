@@ -2,8 +2,8 @@
 // PDF export. PDF export sends validated unsaved state so the file matches what
 // the user currently sees.
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowLeft, Download, FileDown, LayoutTemplate, Loader2, Redo2, Undo2 } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ArrowLeft, Download, FileDown, History, LayoutTemplate, Loader2, Redo2, Undo2 } from 'lucide-react'
 import { downloadBlob, downloadJson, safeFileName } from '../../lib/download'
 import { PATHS } from '../../lib/routes'
 import { getValidatedDocument } from '../../model/validation'
@@ -28,6 +28,7 @@ export function EditorTopBar({ resumeId }: { resumeId: string }) {
   const { showToast } = useToast()
   const { templates, status: templatesStatus } = useTemplates()
   const [exportingPdf, setExportingPdf] = useState(false)
+  const navigate = useNavigate()
 
   const validated = useMemo(() => (doc ? getValidatedDocument(doc) : null), [doc])
   const templateSlug = templateSelectionSlug(doc?.template.id)
@@ -74,6 +75,17 @@ export function EditorTopBar({ resumeId }: { resumeId: string }) {
       {doc && <TitleInput resumeId={resumeId} title={doc.meta.title} />}
 
       <SaveStatus className="ml-auto" />
+
+      <button
+        type="button"
+        onClick={() => navigate(PATHS.resumeVersionHistory(resumeId))}
+        title="View version history for this resume"
+        aria-label="Version history"
+        className="inline-flex items-center gap-1.5 rounded border border-border-hairline bg-pure-white px-2.5 py-1.5 text-xs font-medium text-main-text hover:border-primary-teal hover:bg-soft-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal"
+      >
+        <History className="h-3.5 w-3.5" />
+        History
+      </button>
 
       <div className="flex items-center gap-1" role="group" aria-label="Undo and redo">
         <button type="button" onClick={undo} disabled={history.length === 0} aria-label="Undo" className={iconButton}>

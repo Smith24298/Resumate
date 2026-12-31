@@ -12,6 +12,7 @@ import { ProfilePage } from './pages/ProfilePage'
 import { RegisterPage } from './pages/RegisterPage'
 import { ResumeImportReviewPage } from './pages/ResumeImportReviewPage'
 import { SessionPage } from './pages/SessionPage'
+import { VersionHistoryPage } from './components/version-history/VersionHistoryPage'
 
 export const routes: RouteObject[] = [
   { path: PATHS.landing, element: <LandingPage /> },
@@ -40,6 +41,14 @@ export const routes: RouteObject[] = [
     element: (
       <ProtectedRoute>
         <EditorPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/resume/:id/versions',
+    element: (
+      <ProtectedRoute>
+        <VersionHistoryPage />
       </ProtectedRoute>
     ),
   },

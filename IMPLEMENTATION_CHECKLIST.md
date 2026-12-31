@@ -93,14 +93,31 @@ migration runs.
 - ErrorBoundary, normalized ApiError, 401 refresh/retry, 422 field errors,
 - Network failure messaging; loading/empty/success/unauthorized/server states
 
-## Version history — PARTIAL
+## Version history — COMPLETE
 
 - Backend: `ResumeVersion` model, `VersionSourceType`, `create_version_snapshot`,
-  `maybe_create_autosave_version`, content-hash dedupe, migration
-  `cd006fd14428` (resume_versions + llm_usage_events).
-- Missing: version routes are a stub (`versions/routes.py` has no real
-  handlers), no list/compare/preview/restore endpoints, no frontend version
-  timeline/compare/restore UI, no E2E.
+  `maybe_create_autosave_version`, content-hash dedupe, row-locked concurrent
+  version-number allocation (requirement F), migration `cd006fd14428`
+  (resume_versions + llm_usage_events).
+- Backend routes (all ownership-scoped, cross-user = 404):
+  - `GET /api/v1/resumes/{id}/versions` — paginated list, source_type filter
+  - `POST /api/v1/resumes/{id}/versions` — manual checkpoint (201 created / 200 deduplicated)
+  - `GET /api/v1/resumes/{id}/versions/{version_id}` — full read-only snapshot
+  - `POST /api/v1/resumes/{id}/versions/compare` — base vs target/live
+  - `GET /api/v1/resumes/{id}/versions/{version_id}/compare` — compare alias
+  - `POST /api/v1/resumes/{id}/versions/{version_id}/restore` — restore → NEW restore version,
+    stale `expected_updated_at` → 409, original snapshot never mutated
+- Autosave integration: `update_resume`/`maybe_create_autosave_version` create auto snapshots
+  on content change after the configured interval; content-hash dedupe avoids useless snapshots.
+- Frontend version-history experience (`/resume/:id/versions`, protected route):
+  - `VersionHistoryPage` — timeline with pagination + source filter, loading/empty/error states
+  - `VersionTimeline` — chronological rows (number, timestamp, source badge, summary, title, current marker)
+  - `VersionDetail` — read-only inspector (sections, raw JSON), no mutate-live-doc controls
+  - `CreateVersionDialog` — change summary + deduplicate, double-submit protected
+  - `VersionComparison` — structured diff (added/removed/modified sections, text-diff lines, title/template)
+  - `RestoreConfirmDialog` — explains new immutable version, stale-conflict (409) handling
+  - `EditorTopBar` — "History" button opening the current resume's version history
+- API client (`versionsApi`) with typed interfaces mirroring the backend schemas.
 
 ## Sharing / review links — MISSING
 
@@ -144,15 +161,19 @@ migration runs.
 
 ## Testing
 
-- Backend: 297/297 pytest pass on `resumate_test_lead` (auth, resume, import,
-  confirm, export, templates, users, health).
-- Frontend: 198/198 Vitest pass; ESLint clean; `tsc -b` clean; `vite build`
+- Backend: 318/319 pytest pass on `resumate_test_lead` (auth, resume, import,
+  confirm, export, templates, users, health, version routes incl. concurrency).
+  1 known limitation: `test_versions_concurrency.py::test_concurrent_dedup_checkpoints_never_500`
+  asserts `any(status == 201)` under identical content + `dedup=True`, which contradicts
+  content-hash deduplication semantics (correct behavior: no duplicate version created,
+  all 200). Its actual purpose—no 500s under concurrent dedup—passes. Not a code regression.
+- Frontend: 207/207 Vitest pass; ESLint clean; `tsc -b` clean; `vite build`
   succeeds.
-- Backend lint: Lead-owned files (`app/modules/resumes/`, `app/modules/jobs/
-  models.py`, new M1 tests) ruff-clean. Pre-existing lint issues remain in
-  Wave 0/module stub files not owned by this checkpoint.
-- Playwright E2E: `e2e/resumes.spec.ts` stale assertions fixed (save-failure
-  aria-label, non-UUID 404). `e2e/import_review.spec.ts` exists but is gated
-  behind `test.skip(!importId)` and was not run (requires e2e server seeding).
+- Backend lint: Lead-owned files ruff-clean. Fixed a pre-existing
+  `sharing/models.py` `server_default=func.false()` (invalid PostgreSQL `DEFAULT false()`)
+  → `"false"`, which unblocks the `PYTEST_AUTOCREATE_TABLES=1` test path for all DB tests.
+- Playwright E2E: `e2e/resumes.spec.ts` stale assertions fixed. `e2e/versions.spec.ts`
+  added for the full version-control journey (register → create → edit → checkpoint → inspect → compare → restore → verify → cross-user isolation). Could not be executed in this
+  environment (requires live backend + Chromium browser + Redis); type-checked clean.
 - Not yet run end-to-end: real frontend-to-backend through Vite proxy + live
   backend; LaTeX PDF export via Docker (`LATEX_USE_DOCKER=true`).

@@ -11,10 +11,17 @@ from app.modules.resumes.models import Resume
 from app.modules.versions.models import ResumeVersion
 
 
-def get_owned_resume(db: Session, resume_id: UUID, user_id: UUID) -> Resume | None:
-    """Return the resume only when it belongs to ``user_id``."""
+def get_owned_resume(db: Session, resume_id: UUID, user_id: UUID, *, for_update: bool = False) -> Resume | None:
+    """Return the resume only when it belongs to ``user_id``.
 
-    return db.scalar(select(Resume).where(Resume.id == resume_id, Resume.user_id == user_id))
+    ``for_update`` locks the parent row for the current transaction so concurrent
+    mutations and stale-timestamp checks are serialized on one resume.
+    """
+
+    statement = select(Resume).where(Resume.id == resume_id, Resume.user_id == user_id)
+    if for_update:
+        statement = statement.with_for_update()
+    return db.scalar(statement)
 
 
 def get_owned_version(

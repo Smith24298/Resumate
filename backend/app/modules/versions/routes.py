@@ -38,7 +38,7 @@ from app.modules.versions.schemas import (
     VersionRestoreResponse,
     VersionSummary,
 )
-from app.modules.versions.services import create_version_snapshot
+from app.modules.versions.services import create_version_snapshot, resolved_snapshot_title
 from app.modules.versions.snapshot_info import version_detail_dict, version_summary_dict
 
 router = APIRouter()
@@ -58,7 +58,7 @@ def _as_utc(value: datetime) -> datetime:
 
 
 def _current_hash(resume) -> str:
-    return snapshot_hash(str(resume.title or ""), resume.content or {})
+    return snapshot_hash(resolved_snapshot_title(resume.title), resume.content or {})
 
 
 def _detail(db, version: ResumeVersion, current_resume_hash: str, *, created: bool = True) -> VersionDetail:
@@ -308,7 +308,7 @@ def restore_version_endpoint(
         identity=f"user:{current_user.id}",
     )
 
-    resume = get_owned_resume(db, resume_id, current_user.id)
+    resume = get_owned_resume(db, resume_id, current_user.id, for_update=True)
     if resume is None:
         raise _not_found("Resume")
 
