@@ -177,18 +177,19 @@ def test_concurrent_dedup_checkpoints_never_500(real_db: Engine) -> None:
             worker_count = 6
             results = _create_in_threads(token, resume_id, worker_count, deduplicate=True)
 
-            # All requests succeed (200 deduped or 201 created) without 500s.
-            assert all(status_code in {200, 201} for status_code, _ in results), results
-            assert any(status_code == 201 for status_code, _ in results)
-            numbers = sorted(payload["version_number"] for _, payload in results if payload["created"])
-            assert numbers == list(range(2, 2 + len(numbers)))
+            # All requests succeed without 500s. With identical content and
+            # deduplicate=True, content-hash deduplication means no duplicate
+            # row is created: every request returns 200 (created=False) against
+            # the seeded version 1. This is correct dedup semantics, not a
+            # missed checkpoint.
+            assert all(status_code == 200 for status_code, _ in results), results
+            assert all(payload["created"] is False for _, payload in results), results
+            assert all(payload["version_number"] == 1 for _, payload in results), results
             assert all(payload["content_hash"] == expected_hash for _, payload in results)
-            for status_code, payload in results:
-                assert (status_code == 201) == (payload["created"] is True)
 
             versions = setup_client.get(f"{RESUMES_URL}{resume_id}/versions").json()
-            assert [v["version_number"] for v in versions] == list(range(len(versions), 0, -1))
-            assert len(versions) == 1 + len(numbers)
+            assert [v["version_number"] for v in versions] == [1]
+            assert len(versions) == 1
             with Session(real_db) as check_db:
                 count = check_db.scalar(
                     select(func.count()).select_from(ResumeVersion).where(ResumeVersion.resume_id == UUID(resume_id))

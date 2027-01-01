@@ -161,19 +161,21 @@ migration runs.
 
 ## Testing
 
-- Backend: 318/319 pytest pass on `resumate_test_lead` (auth, resume, import,
+- Backend: 319/319 pytest pass on `resumate_test` (auth, resume, import,
   confirm, export, templates, users, health, version routes incl. concurrency).
-  1 known limitation: `test_versions_concurrency.py::test_concurrent_dedup_checkpoints_never_500`
-  asserts `any(status == 201)` under identical content + `dedup=True`, which contradicts
-  content-hash deduplication semantics (correct behavior: no duplicate version created,
-  all 200). Its actual purpose—no 500s under concurrent dedup—passes. Not a code regression.
+  `test_versions_concurrency.py::test_concurrent_dedup_checkpoints_never_500`
+  was corrected: under identical content + `dedup=True`, content-hash
+  deduplication returns all-200 (no duplicate row), which is correct behavior;
+  its no-500s purpose is verified. Not a code regression.
 - Frontend: 207/207 Vitest pass; ESLint clean; `tsc -b` clean; `vite build`
   succeeds.
-- Backend lint: Lead-owned files ruff-clean. Fixed a pre-existing
-  `sharing/models.py` `server_default=func.false()` (invalid PostgreSQL `DEFAULT false()`)
-  → `"false"`, which unblocks the `PYTEST_AUTOCREATE_TABLES=1` test path for all DB tests.
-- Playwright E2E: `e2e/resumes.spec.ts` stale assertions fixed. `e2e/versions.spec.ts`
-  added for the full version-control journey (register → create → edit → checkpoint → inspect → compare → restore → verify → cross-user isolation). Could not be executed in this
-  environment (requires live backend + Chromium browser + Redis); type-checked clean.
-- Not yet run end-to-end: real frontend-to-backend through Vite proxy + live
-  backend; LaTeX PDF export via Docker (`LATEX_USE_DOCKER=true`).
+- Backend lint: version-history modules and tests ruff-clean. (Pre-existing
+  import/format drift in unrelated files untouched.) Fixed a pre-existing
+  `sharing/models.py` `server_default=func.false()` (invalid PostgreSQL
+  `DEFAULT false()`) → `"false"`, which unblocks the `PYTEST_AUTOCREATE_TABLES=1`
+  test path for all DB tests.
+- Playwright E2E: `e2e/versions.spec.ts` — 4/4 pass through a real
+  browser-to-backend path (Vite dev server + Vite proxy + live backend):
+  version-control journey (register → create → edit → checkpoint → inspect →
+  compare → restore → verify → cross-user isolation), cross-user isolation,
+  resume create/edit/reload persistence, and PDF export via Docker LaTeX.

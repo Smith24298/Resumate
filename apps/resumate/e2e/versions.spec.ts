@@ -3,7 +3,7 @@ import { registerUser, uniqueEmail } from './helpers.js'
 
 const WEB_ORIGIN = 'http://127.0.0.1:4173'
 
-function versionCollectionUrl(resumeId: string): string {
+function versionsCollectionUrl(resumeId: string): string {
   return `${WEB_ORIGIN}/api/v1/resumes/${encodeURIComponent(resumeId)}/versions`
 }
 
@@ -28,6 +28,7 @@ async function createResumeAndGetId(page: Page): Promise<string> {
   const createResponse = page.waitForResponse(
     (response) =>
       response.url().includes('/api/v1/resumes/') &&
+      response.url().endsWith('/resumes/') &&
       response.request().method() === 'POST',
   )
   await page.getByRole('button', { name: /Start with sample/ }).click()
@@ -54,27 +55,27 @@ async function createCheckpoint(
   resumeId: string,
   summary: string,
 ): Promise<VersionSummary[]> {
-  const createResponse = page.waitForResponse(
-    (response) =>
-      response.url() === versionCollectionUrl(resumeId) &&
-      response.request().method() === 'POST',
-  )
-  const listResponse = page.waitForResponse(
-    (response) =>
-      response.url() === versionCollectionUrl(resumeId) &&
-      response.request().method() === 'GET',
-  )
+  const segment = `/api/v1/resumes/${encodeURIComponent(resumeId)}/versions`
+  const createResponse = page.waitForResponse((response) => {
+    const u = response.url()
+    return u.includes(segment) && !u.includes(segment + '/') && response.request().method() === 'POST'
+  })
   await page.getByRole('button', { name: 'Create checkpoint' }).click()
   const dialog = page.getByRole('dialog', { name: 'Create checkpoint' })
   await dialog.getByLabel('Change summary').fill(summary)
   await dialog.getByRole('button', { name: 'Create checkpoint' }).click()
   const created = await createResponse
   expect(created.status()).toBe(201)
-  return (await (await listResponse).json()) as VersionSummary[]
+  // The checkpoint is now committed; fetch the authoritative version list directly.
+  const listResponse = await page.request.get(versionsCollectionUrl(resumeId))
+  expect(listResponse.status()).toBe(200)
+  return (await listResponse.json()) as VersionSummary[]
 }
 
 function rowButton(page: Page, versionNumber: number) {
-  return page.getByRole('button', { name: new RegExp(`\\bv${versionNumber}\\b`) })
+  return page.getByRole('button', {
+    name: new RegExp(`Inspect version ${versionNumber}\\b`),
+  })
 }
 
 test('version-control journey: checkpoint, inspect, compare, restore', async ({ page }) => {
@@ -97,7 +98,7 @@ test('version-control journey: checkpoint, inspect, compare, restore', async ({ 
 
   // 5. Create a manual checkpoint: this is the "older version" we restore later.
   const afterAlpha = await createCheckpoint(page, resumeId, 'Alpha checkpoint')
-  const olderVersion = afterAlpha.find((v) => v.is_current)
+  const olderVersion = afterAlpha.find((v) => v.change_summary === 'Alpha checkpoint')
   expect(olderVersion).toBeDefined()
   expect(olderVersion!.source_type).toBe('manual')
   const olderVersionId = olderVersion!.id
@@ -108,36 +109,43 @@ test('version-control journey: checkpoint, inspect, compare, restore', async ({ 
   await expect(page).toHaveURL(new RegExp(`/resume/${encodeURIComponent(resumeId)}$`))
   await changeFullName(page, 'Beta Version Owner')
   await page.getByRole('button', { name: 'Version history' }).click()
+  await expect(page).toHaveURL(new RegExp(`/resume/${encodeURIComponent(resumeId)}/versions$`))
   const afterBeta = await createCheckpoint(page, resumeId, 'Beta checkpoint')
-  const currentVersion = afterBeta.find((v) => v.is_current)
+  const currentVersion = afterBeta.find((v) => v.change_summary === 'Beta checkpoint')
   expect(currentVersion).toBeDefined()
   expect(currentVersion!.version_number).toBeGreaterThan(olderVersion!.version_number)
 
   // 7. Inspect the older version (read-only VersionDetail inspector).
   await rowButton(page, olderVersion!.version_number).click()
   await expect(page.getByText(`v${olderVersion!.version_number}`)).toBeVisible()
-  await expect(page.getByText('Manual')).toBeVisible() // source type badge
+  // The VersionDetail panel is the section containing the raw document inspector.
+  const detail = page.locator('section').filter({ hasText: 'Raw document (read-only)' })
+  await expect(detail.getByText('Manual')).toBeVisible() // source type badge
+  // Read-only inspector: compare + restore controls, no mutate-live-doc controls.
   await expect(page.getByRole('button', { name: 'Compare with live resume' })).toBeVisible()
+  await expect(page.getByRole('button', { name: new RegExp('^Compare$') })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Restore this version' })).toBeVisible()
   await expect(page.locator('pre')).toContainText('Alpha Version Owner')
-  // No mutate-live-doc controls.
   await expect(page.getByRole('button', { name: /^Save$/i })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Update$/i })).toHaveCount(0)
 
   // 8. Compare older version vs current (VersionComparison shows added/removed/modified).
-  await page.getByRole('button', { name: 'Compare with live resume' }).click()
+  await page.getByRole('button', { name: new RegExp('^Compare$') }).click()
   await expect(page.getByRole('dialog', { name: 'Compare versions' })).toBeVisible()
-  await expect(page.getByText('Modified')).toBeVisible()
-  await page.getByRole('button', { name: 'Close' }).click()
+  await expect(page.getByText('Modified', { exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Compare versions' })).not.toBeVisible()
 
   // 9. Restore the older version via the confirm dialog.
+  await page.getByRole('button', { name: 'Restore this version' }).click()
+  await expect(page.getByRole('dialog', { name: 'Restore this version?' })).toBeVisible()
   await expect(
     page.getByText(/historical snapshot itself is never modified/),
   ).toBeVisible()
   await expect(page.getByText(/new immutable version/)).toBeVisible()
   const restoreResponse = page.waitForResponse(
     (response) =>
-      response.url() === versionDetailUrl(resumeId, olderVersionId) + '/restore' &&
+      response.url().includes(versionDetailUrl(resumeId, olderVersionId) + '/restore') &&
       response.request().method() === 'POST',
   )
   await page.getByRole('button', { name: 'Restore version' }).click()
@@ -152,20 +160,21 @@ test('version-control journey: checkpoint, inspect, compare, restore', async ({ 
   ).toHaveValue('Alpha Version Owner')
 
   // 11. Verify a new restore version appears in the timeline (version_number incremented, source_type restore).
-  const restoreListResponse = page.waitForResponse(
-    (response) =>
-      response.url() === versionCollectionUrl(resumeId) &&
-      response.request().method() === 'GET',
-  )
+  const segment = `/api/v1/resumes/${encodeURIComponent(resumeId)}/versions`
+  const restoreListResponse = page.waitForResponse((response) => {
+    const u = response.url()
+    return u.includes(segment) && !u.includes(segment + '/') && response.request().method() === 'GET'
+  })
   await page.getByRole('button', { name: 'Version history' }).click()
   await expect(page).toHaveURL(new RegExp(`/resume/${encodeURIComponent(resumeId)}/versions$`))
-  const versionsListResponse = await restoreListResponse
-  const afterRestore = (await versionsListResponse.json()) as VersionSummary[]
+  const restoreResponse2 = await restoreListResponse
+  const afterRestore = (await restoreResponse2.json()) as VersionSummary[]
   const restoreVersion = afterRestore.find((v) => v.source_type === 'restore')
   expect(restoreVersion).toBeDefined()
   expect(restoreVersion!.version_number).toBeGreaterThan(olderVersion!.version_number)
   await rowButton(page, restoreVersion!.version_number).click()
-  await expect(page.getByText('Restore')).toBeVisible() // source type badge on restore snapshot
+  const restoreDetail = page.locator('section').filter({ hasText: 'Raw document (read-only)' })
+  await expect(restoreDetail.getByText('Restore', { exact: true })).toBeVisible() // source type badge on restore snapshot
 
   // 12. Verify the original historical snapshot still exists unchanged (same content_hash/content).
   const refetched = await page.request.get(versionDetailUrl(resumeId, olderVersionId))
@@ -201,7 +210,7 @@ test('cross-user isolation: another user cannot access the first user resume or 
   ).toBeVisible()
 
   // User B cannot list user A's versions (404).
-  const versionsResponse = otherPage.request.get(versionCollectionUrl(resumeId))
+  const versionsResponse = otherPage.request.get(versionsCollectionUrl(resumeId))
   expect((await versionsResponse).status()).toBe(404)
   await otherPage.close()
 })
