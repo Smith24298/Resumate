@@ -3,9 +3,46 @@
 Deployment-specific values (database/Redis URLs, JWT secret, LaTeX engine) come
 from the environment or `.env`. Importing `settings` fails fast when a required
 value is missing.
+
+Production safety: when APP_ENV == "production", importing the settings fails
+fast unless DEBUG is false, JWT_SECRET_KEY is strong (not the example
+placeholder and at least 32 characters), and DATABASE_URL/REDIS_URL are
+configured. Secret values are validated for strength but never logged.
 """
 
+from __future__ import annotations
+
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_JWT_SECRET_PLACEHOLDER = "replace_with_at_least_32_random_characters"
+_MIN_JWT_SECRET_LENGTH = 32
+
+
+def validate_production_settings(settings: Settings) -> None:
+    """Raise a clear error when production settings are unsafe.
+
+    A no-op unless APP_ENV == "production", so development and test runs are
+    unaffected. Secret values are validated for strength but never logged.
+    """
+    if settings.APP_ENV != "production":
+        return
+
+    problems: list[str] = []
+
+    if settings.DEBUG is True:
+        problems.append("DEBUG must not be true when APP_ENV=production")
+
+    if not settings.JWT_SECRET_KEY or settings.JWT_SECRET_KEY == _JWT_SECRET_PLACEHOLDER or len(settings.JWT_SECRET_KEY) < _MIN_JWT_SECRET_LENGTH:
+        problems.append(f"JWT_SECRET_KEY must be set to a strong value (at least {_MIN_JWT_SECRET_LENGTH} characters) when APP_ENV=production; the example placeholder is not allowed")
+
+    if not settings.DATABASE_URL:
+        problems.append("DATABASE_URL must be configured when APP_ENV=production")
+    if not settings.REDIS_URL:
+        problems.append("REDIS_URL must be configured when APP_ENV=production")
+
+    if problems:
+        raise ValueError("Invalid production configuration:\n- " + "\n- ".join(problems))
 
 
 class Settings(BaseSettings):
@@ -22,7 +59,7 @@ class Settings(BaseSettings):
     DATABASE_URL: str
     REDIS_URL: str
     TEST_DATABASE_URL: str | None = None
-    PROD_DATABASE_URL: str | None = None
+    PROD_DATABASE_URL: str | None = None  # documented safety guard: prod migrations/tests only, never connects by default
     JWT_SECRET_KEY: str
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
@@ -48,6 +85,11 @@ class Settings(BaseSettings):
 
     # Automatic checkpoint versions (created from saved content changes).
     AUTO_VERSION_INTERVAL_SECONDS: int = 600
+
+    @model_validator(mode="after")
+    def _fail_fast_unsafe_production(self) -> Settings:
+        validate_production_settings(self)
+        return self
 
 
 settings = Settings()

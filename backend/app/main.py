@@ -13,10 +13,14 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.api.router import api_router
-from app.core.config import settings
+from app.core.config import settings, validate_production_settings
 from app.core.logging import get_http_logger, redact_path
 
 logger = get_http_logger()
+
+# Fail fast in production if settings are unsafe: DEBUG on, weak JWT secret,
+# or missing DATABASE_URL/REDIS_URL. Secret values are never logged.
+validate_production_settings(settings)
 
 app = FastAPI(
     title=settings.APP_NAME,

@@ -32,14 +32,12 @@ CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173"]
 
 FROM nginx:alpine AS runner
 
-# Generate a self-signed TLS certificate so Secure session cookies can be
-# tested end-to-end over HTTPS in production. Not for use outside local/CI.
-RUN apk add --no-cache openssl \
-    && openssl req -x509 -newkey rsa:2048 -nodes \
-        -keyout /etc/nginx/server.key \
-        -out /etc/nginx/server.crt \
-        -days 1 \
-        -subj "/CN=localhost"
+# TLS certificates are NOT baked into this image. They must be mounted at
+# runtime at /etc/nginx/server.crt and /etc/nginx/server.key (Docker secrets,
+# Kubernetes secrets, or bind mounts). Nginx refuses to start if either is
+# missing, which is intentional for production: fail loud rather than silently
+# serving a self-signed certificate. Self-signed certs for local/CI smoke tests
+# are generated separately and are not part of this image.
 
 COPY --from=builder /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf

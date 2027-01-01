@@ -3,7 +3,7 @@ name: Resumate CI
 
 on:
   push:
-    branches: [master, main]
+    branches: [master, main, feat/deploy-ready]
   pull_request:
     branches: [master, main]
   workflow_dispatch:
@@ -173,6 +173,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Generate self-signed test certificates into a temp dir
+        run: |
+          CERT_DIR="$(mktemp -d)"
+          echo "SMOKE_CERT_DIR=$CERT_DIR" >> $GITHUB_ENV
+          ./scripts/generate-self-signed-cert.sh
+
+      - name: Prepare .env.docker from example
+        run: |
+          if [ ! -f .env.docker ]; then cp .env.docker.example .env.docker; fi
+
       - name: Build both production images
         run: >
           docker compose
@@ -180,28 +190,36 @@ jobs:
             -f docker-compose.prod.yml
             build
 
-      - name: Start the production stack
+      - name: Start the production stack (with self-signed test certs mounted)
         run: >
           docker compose
             --env-file .env.docker
             -f docker-compose.prod.yml
+            -f docker-compose.smoke.yml
             up -d
 
-      - name: Wait for the backend health probe
+      - name: Wait for the frontend HTTPS health probe
         run: >
           for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:5000/health >/dev/null 2>&1; then
-              echo "backend is healthy";
+            if curl -kfsS https://127.0.0.1:443/ >/dev/null 2>&1; then
+              echo "frontend is healthy over HTTPS";
               exit 0;
             fi
-            echo "waiting for backend ($i/30)";
+            echo "waiting for frontend HTTPS ($i/30)";
             sleep 2;
           done;
-          echo "backend did not become healthy";
-          docker compose --env-file .env.docker -f docker-compose.prod.yml logs backend;
+          echo "frontend did not become healthy over HTTPS";
+          docker compose --env-file .env.docker -f docker-compose.prod.yml -f docker-compose.smoke.yml logs frontend;
+          docker compose --env-file .env.docker -f docker-compose.prod.yml -f docker-compose.smoke.yml logs backend;
           exit 1
 
-      - name: Run the smoke test
+      - name: Run the smoke test against the production HTTPS proxy path
+        env:
+          SMOKE_CERT_DIR: ${{ env.SMOKE_CERT_DIR }}
+          CERT_DIR: ${{ env.SMOKE_CERT_DIR }}
+          FRONTEND_URL: https://127.0.0.1:443
+          BACKEND_URL: http://127.0.0.1:5000
+          APP_ENV: production
         run: python3 scripts/smoke_test.py
 
       - name: Stop the production stack
@@ -210,4 +228,5 @@ jobs:
           docker compose
             --env-file .env.docker
             -f docker-compose.prod.yml
+            -f docker-compose.smoke.yml
             down --volumes
