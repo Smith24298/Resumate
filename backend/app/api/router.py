@@ -10,7 +10,6 @@ from app.modules.analysis.routes import router as analysis_router
 from app.modules.applications.routes import router as applications_router
 from app.modules.auth.routes import router as auth_router
 from app.modules.documents.routes import router as documents_router
-from app.modules.jobs.routes import router as jobs_router
 from app.modules.resumes.routes import router as resumes_router
 from app.modules.roadmap.routes import router as roadmap_router
 from app.modules.sharing.public_routes import router as public_sharing_router
@@ -34,9 +33,6 @@ api_router.include_router(versions_router, prefix="/resumes", tags=["Versions"])
 api_router.include_router(sharing_resume_router, prefix="/resumes", tags=["Sharing"])
 api_router.include_router(sharing_router, tags=["Sharing"])
 api_router.include_router(public_sharing_router, prefix="/public", tags=["Public Sharing"])
-
-# Job intelligence, AI career advisor, document studio, tracker, roadmap.
-api_router.include_router(jobs_router, prefix="/jobs", tags=["Jobs"])
 api_router.include_router(analysis_router, prefix="/analysis", tags=["Analysis"])
 api_router.include_router(documents_router, prefix="/documents", tags=["Documents"])
 api_router.include_router(applications_router, prefix="/applications", tags=["Applications"])

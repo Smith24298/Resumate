@@ -85,9 +85,6 @@ and explains the basis for each recommendation.
   Resume Studio                       Create, edit, format, preview, and
                                       export resumes
 
-  Job Intelligence                    Parse job descriptions into
-                                      structured requirements
-
   Company Intelligence                Collect and cite relevant public
                                       company information
 
@@ -275,7 +272,6 @@ Suggested backend domains:
 -   `identity`: users, sessions, authentication integration.
 -   `documents`: document metadata, schemas, content, templates.
 -   `versions`: immutable snapshots, diffs, restore operations.
--   `jobs`: job descriptions and structured requirements.
 -   `companies`: company profiles and source registry.
 -   `knowledge`: source ingestion, chunks, embeddings, retrieval.
 -   `analysis`: analysis runs, requirement matches, evidence.

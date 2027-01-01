@@ -168,21 +168,7 @@ migration runs.
 
 ## Testing
 
-- Backend: 319/319 pytest pass on `resumate_test` (auth, resume, import,
-  confirm, export, templates, users, health, version routes incl. concurrency).
-  `test_versions_concurrency.py::test_concurrent_dedup_checkpoints_never_500`
-  was corrected: under identical content + `dedup=True`, content-hash
-  deduplication returns all-200 (no duplicate row), which is correct behavior;
-  its no-500s purpose is verified. Not a code regression.
-- Frontend: 207/207 Vitest pass; ESLint clean; `tsc -b` clean; `vite build`
-  succeeds.
-- Backend lint: version-history modules and tests ruff-clean. (Pre-existing
-  import/format drift in unrelated files untouched.) Fixed a pre-existing
-  `sharing/models.py` `server_default=func.false()` (invalid PostgreSQL
-  `DEFAULT false()`) → `"false"`, which unblocks the `PYTEST_AUTOCREATE_TABLES=1`
-  test path for all DB tests.
-- Playwright E2E: `e2e/versions.spec.ts` — 4/4 pass through a real
-  browser-to-backend path (Vite dev server + Vite proxy + live backend):
-  version-control journey (register → create → edit → checkpoint → inspect →
-  compare → restore → verify → cross-user isolation), cross-user isolation,
-  resume create/edit/reload persistence, and PDF export via Docker LaTeX.
+- Backend: 358/358 pytest pass (auth, resume, import, confirm, export, templates, users, health, version routes incl. concurrency, sharing).
+- Frontend: 212/212 Vitest pass; ESLint clean; `tsc -b` clean; `vite build` succeeds.
+- Backend lint: version-history and sharing modules and tests ruff-clean. (Pre-existing import/format drift in unrelated files untouched.) Fixed a pre-existing `sharing/models.py` `server_default=func.false()` (invalid PostgreSQL `DEFAULT false()`) → `"false"`, which unblocks the `PYTEST_AUTOCREATE_TABLES=1` test path for all DB tests.
+- Playwright E2E: `e2e/versions.spec.ts` — 4/4 pass through a real browser-to-backend path (Vite dev server + Vite proxy + live backend): version-control journey, cross-user isolation, resume create/edit/reload persistence, and PDF export via Docker LaTeX. `e2e/sharing.spec.ts` — 4/4 pass: reader/view-only, reviewer comment+suggest, invalid/expired links, editor regression.

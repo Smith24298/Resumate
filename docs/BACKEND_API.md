@@ -7,8 +7,7 @@ Base prefix observed: `/api/v1`
 ## Current frontend integration
 
 The frontend consumes authentication, profile and appearance preferences,
-resume CRUD, the template registry, and PDF export. Job analysis is not currently
-exposed by the backend router.
+resume CRUD, the template registry, and PDF export.
 
 ## Authentication and profile routes observed
 
