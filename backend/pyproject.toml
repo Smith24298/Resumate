@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 name = "resumate-backend"
 version = "0.1.0"
 description = "Backend API and AI services for Resumate"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 dependencies = [
     "fastapi",
     "uvicorn[standard]",
@@ -29,7 +29,7 @@ dev = ["pytest", "httpx", "ruff", "poethepoet"]
 
 [tool.ruff]
 line-length = 200
-target-version = "py312"
+target-version = "py314"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP"]

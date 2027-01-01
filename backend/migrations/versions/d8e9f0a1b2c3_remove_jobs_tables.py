@@ -21,19 +21,20 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     """Drop jobs tables."""
-    # Drop indexes first
-    op.drop_index(op.f("ix_job_matches_user_id"), table_name="job_matches")
-    op.drop_index(op.f("ix_job_matches_resume_id"), table_name="job_matches")
-    op.drop_index(op.f("ix_job_matches_job_id"), table_name="job_matches")
-    op.drop_index(op.f("ix_job_analyses_user_id"), table_name="job_analyses")
-    op.drop_index(op.f("ix_job_analyses_job_id"), table_name="job_analyses")
-    op.drop_index(op.f("ix_job_postings_user_id"), table_name="job_postings")
-    op.drop_index(op.f("ix_job_postings_user_created"), table_name="job_postings")
+    # Drop indexes first. `if_exists=True` keeps this migration runnable on an
+    # empty database where no previous migration created the job tables.
+    op.drop_index(op.f("ix_job_matches_user_id"), table_name="job_matches", if_exists=True)
+    op.drop_index(op.f("ix_job_matches_resume_id"), table_name="job_matches", if_exists=True)
+    op.drop_index(op.f("ix_job_matches_job_id"), table_name="job_matches", if_exists=True)
+    op.drop_index(op.f("ix_job_analyses_user_id"), table_name="job_analyses", if_exists=True)
+    op.drop_index(op.f("ix_job_analyses_job_id"), table_name="job_analyses", if_exists=True)
+    op.drop_index(op.f("ix_job_postings_user_id"), table_name="job_postings", if_exists=True)
+    op.drop_index(op.f("ix_job_postings_user_created"), table_name="job_postings", if_exists=True)
 
     # Drop tables
-    op.drop_table("job_matches")
-    op.drop_table("job_analyses")
-    op.drop_table("job_postings")
+    op.drop_table("job_matches", if_exists=True)
+    op.drop_table("job_analyses", if_exists=True)
+    op.drop_table("job_postings", if_exists=True)
 
     # Drop enum types
     op.execute("DROP TYPE IF EXISTS jobs_work_arrangement")
