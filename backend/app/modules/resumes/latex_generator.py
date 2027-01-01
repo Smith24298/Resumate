@@ -212,7 +212,8 @@ PREAMBLE = r"""\documentclass[%FONT%,letterpaper]{article}
 \usepackage[hidelinks]{hyperref}
 \usepackage{enumitem}
 \usepackage{xcolor}
-\usepackage[normalem]{ulem}
+\IfFileExists{ulem.sty}{\usepackage[normalem]{ulem}}{}
+\providecommand{\uline}[1]{#1}
 \usepackage{etoolbox}
 %FONT_SETUP%
 \definecolor{accent}{HTML}{%ACCENT%}

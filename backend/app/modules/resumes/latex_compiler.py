@@ -60,9 +60,11 @@ def _docker_available() -> bool:
 def _resource_limits(timeout: int, memory_bytes: int, pids: int):
     """Return a ``preexec_fn`` that sandboxes the compiler process.
 
-    CPU time, address space, output size and process count are capped so a
-    runaway LaTeX job cannot exhaust the host. ``preexec_fn`` runs in the
-    child after fork and before exec, so limits apply to the compiler itself.
+    CPU time, output size and address space are capped so a runaway LaTeX job
+    cannot exhaust the host. ``preexec_fn`` runs in the child after fork and
+    before exec, so limits apply to the compiler itself. The process limit is
+    deliberately left to the container: pdflatex forks helpers (e.g. mktexpk
+    for fonts) and a tight ``RLIMIT_NPROC`` would break ordinary compilation.
     """
 
     def apply() -> None:
@@ -72,8 +74,6 @@ def _resource_limits(timeout: int, memory_bytes: int, pids: int):
         if memory_bytes:
             resource.setrlimit(resource.RLIMIT_AS, (memory_bytes, memory_bytes))
         resource.setrlimit(resource.RLIMIT_FSIZE, (256 * 1024 * 1024, 256 * 1024 * 1024))
-        if pids:
-            resource.setrlimit(resource.RLIMIT_NPROC, (pids, pids))
 
     return apply
 
