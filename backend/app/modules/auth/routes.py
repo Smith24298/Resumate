@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database.dependencies import get_db
+from app.core.redis.rate_limit import rate_limit
 from app.modules.auth.dependencies import require_same_origin
 from app.modules.auth.schemas import (
     LoginRequest,
@@ -33,7 +34,16 @@ router = APIRouter()
     "/register",
     response_model=UserResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require_same_origin)],
+    dependencies=[
+        Depends(require_same_origin),
+        Depends(
+            rate_limit(
+                scope="auth",
+                limit=settings.RATE_LIMIT_AUTH_PER_MINUTE,
+                window_seconds=60,
+            )
+        ),
+    ],
 )
 def register_user_endpoint(
     payload: RegisterRequest,
@@ -75,7 +85,16 @@ def register_user_endpoint(
 @router.post(
     "/login",
     response_model=UserResponse,
-    dependencies=[Depends(require_same_origin)],
+    dependencies=[
+        Depends(require_same_origin),
+        Depends(
+            rate_limit(
+                scope="auth",
+                limit=settings.RATE_LIMIT_AUTH_PER_MINUTE,
+                window_seconds=60,
+            )
+        ),
+    ],
 )
 def login_user_endpoint(payload: LoginRequest, response: Response, db: Session = Depends(get_db)) -> UserResponse:
     """
@@ -123,7 +142,16 @@ def login_user_endpoint(payload: LoginRequest, response: Response, db: Session =
 @router.post(
     "/refresh-token",
     response_model=UserResponse,
-    dependencies=[Depends(require_same_origin)],
+    dependencies=[
+        Depends(require_same_origin),
+        Depends(
+            rate_limit(
+                scope="auth",
+                limit=settings.RATE_LIMIT_AUTH_PER_MINUTE,
+                window_seconds=60,
+            )
+        ),
+    ],
 )
 def refresh_access_token(
     response: Response,

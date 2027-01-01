@@ -1,9 +1,12 @@
 from http.cookies import SimpleCookie
+from types import SimpleNamespace
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import select
 
 from app.core.config import settings
+from app.core.redis.rate_limit import enforce_rate_limit, reset_rate_limits
 from app.modules.auth.models import RefreshToken
 from app.modules.auth.refresh_tokens import hash_refresh_token
 
@@ -201,3 +204,54 @@ def test_failed_login_uses_same_error_for_unknown_email_and_bad_password(client)
 
     assert wrong_password.status_code == unknown_email.status_code == 401
     assert wrong_password.json() == unknown_email.json()
+
+
+def _fake_request(host: str = "1.2.3.4", path: str = "/api/v1/auth/login") -> SimpleNamespace:
+    return SimpleNamespace(
+        cookies={},
+        client=SimpleNamespace(host=host),
+        url=SimpleNamespace(path=path),
+        state=SimpleNamespace(),
+    )
+
+
+def test_rate_limit_allows_up_to_limit_then_blocks():
+    reset_rate_limits()
+    request = _fake_request()
+
+    # The first `limit` requests are allowed.
+    for _ in range(2):
+        enforce_rate_limit(request, scope="test", limit=2, window_seconds=60)
+
+    # The next request exceeds the limit.
+    with pytest.raises(HTTPException) as exc:
+        enforce_rate_limit(request, scope="test", limit=2, window_seconds=60)
+    assert exc.value.status_code == 429
+
+
+def test_rate_limit_is_scoped_per_identity_and_scope():
+    reset_rate_limits()
+    request_a = _fake_request(host="1.1.1.1")
+    request_b = _fake_request(host="2.2.2.2")
+
+    # Different identities share nothing.
+    enforce_rate_limit(request_a, scope="test", limit=1, window_seconds=60)
+    enforce_rate_limit(request_b, scope="test", limit=1, window_seconds=60)
+    with pytest.raises(HTTPException):
+        enforce_rate_limit(request_a, scope="test", limit=1, window_seconds=60)
+
+    # Different scopes share nothing either.
+    enforce_rate_limit(request_a, scope="other", limit=1, window_seconds=60)
+
+
+def test_rate_limit_reset_clears_windows():
+    reset_rate_limits()
+    request = _fake_request()
+
+    enforce_rate_limit(request, scope="test", limit=1, window_seconds=60)
+    with pytest.raises(HTTPException):
+        enforce_rate_limit(request, scope="test", limit=1, window_seconds=60)
+
+    # Resetting clears the window so the same request is allowed again.
+    reset_rate_limits()
+    enforce_rate_limit(request, scope="test", limit=1, window_seconds=60)
