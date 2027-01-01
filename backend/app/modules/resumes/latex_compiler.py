@@ -129,9 +129,7 @@ def compile_latex_to_pdf(latex_source: str) -> CompilationResult:
                 "resume.tex",
             ]
             engine_name = local_engine
-            memory_bytes = _parse_memory_bytes(
-                str(getattr(settings, "LATEX_DOCKER_MEMORY", "512m"))
-            )
+            memory_bytes = _parse_memory_bytes(str(getattr(settings, "LATEX_DOCKER_MEMORY", "512m")))
             pids = int(getattr(settings, "LATEX_DOCKER_PIDS", "128") or 0)
             try:
                 proc = _run_command(
