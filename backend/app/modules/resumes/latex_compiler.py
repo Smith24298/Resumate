@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -30,6 +31,18 @@ def _compiler_timeout() -> int:
     return max(5, int(getattr(settings, "LATEX_COMPILE_TIMEOUT_SECONDS", 20)))
 
 
+def _parse_memory_bytes(value: str) -> int:
+    """Parse a memory spec like ``512m`` or ``1g`` into bytes."""
+
+    match = re.match(r"^(\d+)(k|m|g)?$", str(value).strip(), re.I)
+    if not match:
+        return 0
+    amount = int(match.group(1))
+    unit = (match.group(2) or "b").lower()
+    multiplier = {"k": 1024, "m": 1024 * 1024, "g": 1024 * 1024 * 1024}.get(unit, 1)
+    return amount * multiplier
+
+
 def _local_engine() -> str | None:
     preferred = getattr(settings, "LATEX_ENGINE", "pdflatex") or "pdflatex"
     if shutil.which(preferred):
@@ -44,7 +57,28 @@ def _docker_available() -> bool:
     return bool(getattr(settings, "LATEX_USE_DOCKER", False)) and shutil.which("docker") is not None
 
 
-def _run_command(cmd: list[str], *, cwd: Path, timeout: int) -> subprocess.CompletedProcess[str]:
+def _resource_limits(timeout: int, memory_bytes: int, pids: int):
+    """Return a ``preexec_fn`` that sandboxes the compiler process.
+
+    CPU time, address space, output size and process count are capped so a
+    runaway LaTeX job cannot exhaust the host. ``preexec_fn`` runs in the
+    child after fork and before exec, so limits apply to the compiler itself.
+    """
+
+    def apply() -> None:
+        import resource
+
+        resource.setrlimit(resource.RLIMIT_CPU, (timeout, timeout))
+        if memory_bytes:
+            resource.setrlimit(resource.RLIMIT_AS, (memory_bytes, memory_bytes))
+        resource.setrlimit(resource.RLIMIT_FSIZE, (256 * 1024 * 1024, 256 * 1024 * 1024))
+        if pids:
+            resource.setrlimit(resource.RLIMIT_NPROC, (pids, pids))
+
+    return apply
+
+
+def _run_command(cmd: list[str], *, cwd: Path, timeout: int, preexec_fn=None) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         cmd,
         cwd=str(cwd),
@@ -53,6 +87,7 @@ def _run_command(cmd: list[str], *, cwd: Path, timeout: int) -> subprocess.Compl
         timeout=timeout,
         check=False,
         shell=False,
+        preexec_fn=preexec_fn,
         env={
             # Minimal environment; do not leak secrets. PATH needed for local binaries.
             "PATH": os.environ.get("PATH", ""),
@@ -94,8 +129,17 @@ def compile_latex_to_pdf(latex_source: str) -> CompilationResult:
                 "resume.tex",
             ]
             engine_name = local_engine
+            memory_bytes = _parse_memory_bytes(
+                str(getattr(settings, "LATEX_DOCKER_MEMORY", "512m"))
+            )
+            pids = int(getattr(settings, "LATEX_DOCKER_PIDS", "128") or 0)
             try:
-                proc = _run_command(cmd, cwd=workdir, timeout=timeout)
+                proc = _run_command(
+                    cmd,
+                    cwd=workdir,
+                    timeout=timeout,
+                    preexec_fn=_resource_limits(timeout, memory_bytes, pids),
+                )
             except subprocess.TimeoutExpired as exc:
                 raise LatexCompilationError(
                     "PDF compilation timed out. Please try again with a simpler resume.",
