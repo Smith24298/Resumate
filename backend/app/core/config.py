@@ -42,17 +42,6 @@ class Settings(BaseSettings):
     RESUME_IMPORT_ALLOWED_EXTENSIONS: str = ".pdf,.docx"
     MAX_REQUEST_BODY_BYTES: int = 12 * 1024 * 1024
 
-    # Provider-independent LLM configuration. `auto` uses Groq when an API key
-    # is configured and otherwise uses the offline deterministic fallback.
-    LLM_PROVIDER: str = "auto"
-    GROQ_API_KEY: str | None = None
-    GROQ_MODEL: str = "openai/gpt-oss-20b"
-    GROQ_BASE_URL: str = "https://api.groq.com/openai/v1"
-    LLM_TIMEOUT_SECONDS: float = 40.0
-    LLM_MAX_TOKENS: int = 4096
-    GROQ_INPUT_COST_PER_MILLION: float = 0.075
-    GROQ_OUTPUT_COST_PER_MILLION: float = 0.30
-
     # Rate limiting (Redis-backed when reachable, in-memory fallback otherwise).
     RATE_LIMIT_ENABLED: bool = True
     RATE_LIMIT_AUTH_PER_MINUTE: int = 300
