@@ -15,11 +15,6 @@ from app.main import app
 
 import_all_models()
 
-# Automated tests never call external LLM APIs. Provider unit tests exercise
-# GroqProvider directly with mocked HTTP transports; AI feature tests run against
-# the deterministic offline engine unless explicitly overridden.
-settings.LLM_PROVIDER = "deterministic"
-
 
 def _database_target(url: str) -> tuple[str | None, int, str | None]:
     parsed_url = make_url(url)
