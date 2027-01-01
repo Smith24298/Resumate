@@ -44,7 +44,7 @@ class CreateShareRequest(BaseModel):
         return normalized
 
     @model_validator(mode="after")
-    def validate_expiry(self) -> "CreateShareRequest":
+    def validate_expiry(self) -> CreateShareRequest:
         if self.expires_at is not None and self.expires_in_hours is not None:
             raise ValueError("Provide either expires_at or expires_in_hours, not both.")
         return self
@@ -76,7 +76,7 @@ class UpdateShareRequest(BaseModel):
         return normalized
 
     @model_validator(mode="after")
-    def validate_update(self) -> "UpdateShareRequest":
+    def validate_update(self) -> UpdateShareRequest:
         if not self.model_fields_set:
             raise ValueError("At least one field must be provided for update.")
         if "label" in self.model_fields_set and self.label is None:
@@ -168,7 +168,7 @@ class SuggestionCreateRequest(BaseModel):
         return value.strip()
 
     @model_validator(mode="after")
-    def validate_difference(self) -> "SuggestionCreateRequest":
+    def validate_difference(self) -> SuggestionCreateRequest:
         if self.original_text == self.proposed_text:
             raise ValueError("proposed_text must differ from original_text.")
         return self

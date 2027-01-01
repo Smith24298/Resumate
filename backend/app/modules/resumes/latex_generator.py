@@ -100,7 +100,7 @@ def _margin_to_latex(margin: str) -> str:
 def _font_size_to_latex(font_size: Any) -> str:
     try:
         size = int(font_size)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         size = 10
     if size <= 9:
         return "9pt"

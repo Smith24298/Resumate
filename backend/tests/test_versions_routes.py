@@ -784,12 +784,7 @@ def test_restore_custom_summary_and_chained_restore(client: TestClient) -> None:
 
 
 def _version_count(db_session, resume_id: UUID) -> int:
-    return int(
-        db_session.scalar(
-            select(func.count()).select_from(ResumeVersion).where(ResumeVersion.resume_id == resume_id)
-        )
-        or 0
-    )
+    return int(db_session.scalar(select(func.count()).select_from(ResumeVersion).where(ResumeVersion.resume_id == resume_id)) or 0)
 
 
 def test_create_version_rollback_leaves_no_orphan_snapshot(client: TestClient, db_session, monkeypatch) -> None:

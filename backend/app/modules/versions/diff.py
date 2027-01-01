@@ -248,10 +248,6 @@ def compare_documents(
             "template_changed": template_changed,
         },
         "title_change": {"before": base_title, "after": target_title} if title_changed else None,
-        "template_change": (
-            {"before": _template_label(base_template), "after": _template_label(target_template)}
-            if template_changed
-            else None
-        ),
+        "template_change": ({"before": _template_label(base_template), "after": _template_label(target_template)} if template_changed else None),
         "section_changes": section_changes,
     }

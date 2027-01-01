@@ -46,7 +46,7 @@ def validate_canonical_content(value: dict[str, Any]) -> dict[str, Any]:
 
     try:
         serialized = json.dumps(value, allow_nan=False, ensure_ascii=False)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         raise ValueError("Content must contain valid JSON data.")
 
     if len(serialized.encode("utf-8")) > MAX_RESUME_CONTENT_BYTES:

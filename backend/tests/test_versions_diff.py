@@ -70,9 +70,7 @@ def _experience(bullet: str = "Improved latency 50%") -> dict:
                                 "content": [
                                     {
                                         "type": "listItem",
-                                        "content": [
-                                            {"type": "paragraph", "content": [{"type": "text", "text": bullet}]}
-                                        ],
+                                        "content": [{"type": "paragraph", "content": [{"type": "text", "text": bullet}]}],
                                     }
                                 ],
                             }

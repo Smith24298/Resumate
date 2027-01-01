@@ -56,9 +56,7 @@ def list_resume_shares(
     current_user: CurrentUser,
 ) -> list[ShareLinkSummary]:
     resume = get_owned_resume(db, resume_id, current_user.id)
-    shares = db.scalars(
-        select(ShareLink).where(ShareLink.resume_id == resume.id).order_by(ShareLink.created_at.desc())
-    ).all()
+    shares = db.scalars(select(ShareLink).where(ShareLink.resume_id == resume.id).order_by(ShareLink.created_at.desc())).all()
     share_ids = [share.id for share in shares]
     comment_counts, pending_counts = grouped_share_counts(db, share_ids)
     return [
@@ -109,9 +107,7 @@ def get_resume_review(
     current_user: CurrentUser,
 ) -> ResumeReviewBundle:
     resume = get_owned_resume(db, resume_id, current_user.id)
-    shares = db.scalars(
-        select(ShareLink).where(ShareLink.resume_id == resume.id).order_by(ShareLink.created_at.desc())
-    ).all()
+    shares = db.scalars(select(ShareLink).where(ShareLink.resume_id == resume.id).order_by(ShareLink.created_at.desc())).all()
     share_ids = [share.id for share in shares]
     comment_counts, pending_counts = grouped_share_counts(db, share_ids)
     summaries = [
@@ -123,12 +119,8 @@ def get_resume_review(
         )
         for share in shares
     ]
-    comments = db.scalars(
-        select(ShareComment).where(ShareComment.resume_id == resume.id).order_by(ShareComment.created_at.asc())
-    ).all()
-    suggestions = db.scalars(
-        select(SuggestedChange).where(SuggestedChange.resume_id == resume.id).order_by(SuggestedChange.created_at.asc())
-    ).all()
+    comments = db.scalars(select(ShareComment).where(ShareComment.resume_id == resume.id).order_by(ShareComment.created_at.asc())).all()
+    suggestions = db.scalars(select(SuggestedChange).where(SuggestedChange.resume_id == resume.id).order_by(SuggestedChange.created_at.asc())).all()
     return ResumeReviewBundle(
         shares=summaries,
         comments=[serialize_comment(comment) for comment in comments],

@@ -54,12 +54,8 @@ def _require_reviewer(share: ShareLink) -> None:
 def _build_public_share_view(db, share: ShareLink) -> PublicShareView:
     document = resolve_shared_document(db, share)
 
-    comments = db.scalars(
-        select(ShareComment).where(ShareComment.share_id == share.id).order_by(ShareComment.created_at.asc())
-    ).all()
-    suggestions = db.scalars(
-        select(SuggestedChange).where(SuggestedChange.share_id == share.id).order_by(SuggestedChange.created_at.asc())
-    ).all()
+    comments = db.scalars(select(ShareComment).where(ShareComment.share_id == share.id).order_by(ShareComment.created_at.asc())).all()
+    suggestions = db.scalars(select(SuggestedChange).where(SuggestedChange.share_id == share.id).order_by(SuggestedChange.created_at.asc())).all()
 
     return PublicShareView(
         share_id=share.id,

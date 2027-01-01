@@ -64,7 +64,7 @@ def get_current_user(
     try:
         payload = decode_access_token(access_token)
         user_id = UUID(payload["sub"])
-    except (jwt.InvalidTokenError, ValueError, KeyError):
+    except jwt.InvalidTokenError, ValueError, KeyError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired access token",

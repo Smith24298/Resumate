@@ -1,7 +1,6 @@
 import io
 
 from app.core.affinda.affinda_client import AffindaClient
-
 from app.modules.auth.services import create_access_token
 from app.modules.resumes.models import Resume, ResumeImport
 from app.modules.users.models import User

@@ -157,9 +157,7 @@ def test_concurrent_checkpoints_get_unique_sequential_numbers(real_db: Engine) -
             assert [v["version_number"] for v in versions] == list(range(1 + worker_count, 0, -1))
             assert len(versions) == worker_count + 1
             with Session(real_db) as check_db:
-                count = check_db.scalar(
-                    select(func.count()).select_from(ResumeVersion).where(ResumeVersion.resume_id == UUID(resume_id))
-                )
+                count = check_db.scalar(select(func.count()).select_from(ResumeVersion).where(ResumeVersion.resume_id == UUID(resume_id)))
             assert count == worker_count + 1
         finally:
             if user_id is not None:
@@ -191,9 +189,7 @@ def test_concurrent_dedup_checkpoints_never_500(real_db: Engine) -> None:
             assert [v["version_number"] for v in versions] == [1]
             assert len(versions) == 1
             with Session(real_db) as check_db:
-                count = check_db.scalar(
-                    select(func.count()).select_from(ResumeVersion).where(ResumeVersion.resume_id == UUID(resume_id))
-                )
+                count = check_db.scalar(select(func.count()).select_from(ResumeVersion).where(ResumeVersion.resume_id == UUID(resume_id)))
             assert count == len(versions)
         finally:
             if user_id is not None:

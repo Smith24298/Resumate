@@ -81,11 +81,7 @@ def get_owned_resume(db: Session, resume_id: UUID, user_id: UUID) -> Resume:
 
 
 def get_owned_share(db: Session, share_id: UUID, user_id: UUID) -> ShareLink:
-    share = db.scalar(
-        select(ShareLink)
-        .join(Resume, Resume.id == ShareLink.resume_id)
-        .where(ShareLink.id == share_id, Resume.user_id == user_id)
-    )
+    share = db.scalar(select(ShareLink).join(Resume, Resume.id == ShareLink.resume_id).where(ShareLink.id == share_id, Resume.user_id == user_id))
     if share is None:
         raise _not_found("Share link not found.")
     return share
@@ -93,10 +89,7 @@ def get_owned_share(db: Session, share_id: UUID, user_id: UUID) -> ShareLink:
 
 def get_owned_comment(db: Session, comment_id: UUID, user_id: UUID) -> ShareComment:
     comment = db.scalar(
-        select(ShareComment)
-        .join(ShareLink, ShareLink.id == ShareComment.share_id)
-        .join(Resume, Resume.id == ShareComment.resume_id)
-        .where(ShareComment.id == comment_id, Resume.user_id == user_id)
+        select(ShareComment).join(ShareLink, ShareLink.id == ShareComment.share_id).join(Resume, Resume.id == ShareComment.resume_id).where(ShareComment.id == comment_id, Resume.user_id == user_id)
     )
     if comment is None:
         raise _not_found("Comment not found.")
@@ -122,11 +115,7 @@ def grouped_share_counts(db: Session, share_ids: list[UUID]) -> tuple[dict[UUID,
     if not share_ids:
         return comment_counts, pending_counts
 
-    for share_id, count in db.execute(
-        select(ShareComment.share_id, func.count(ShareComment.id))
-        .where(ShareComment.share_id.in_(share_ids))
-        .group_by(ShareComment.share_id)
-    ):
+    for share_id, count in db.execute(select(ShareComment.share_id, func.count(ShareComment.id)).where(ShareComment.share_id.in_(share_ids)).group_by(ShareComment.share_id)):
         comment_counts[share_id] = int(count)
 
     for share_id, count in db.execute(
