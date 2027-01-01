@@ -27,7 +27,6 @@ const AUDIT = [
   { label: 'Session', value: 'HttpOnly cookie' },
   { label: 'Ownership', value: 'Per account' },
   { label: 'Export', value: 'PDF + JSON' },
-  { label: 'AI suggestions', value: 'Evidence-based' },
 ] as const
 
 export function TrustSection() {

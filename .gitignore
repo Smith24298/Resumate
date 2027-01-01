@@ -9,9 +9,6 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
-apps/web/node_modules/
-apps/web/test-results/
-apps/web/playwright-report/
 apps/resumate/node_modules/
 apps/resumate/test-results/
 apps/resumate/playwright-report/
@@ -20,6 +17,3 @@ apps/resumate/playwright-report/
 *.egg-info/
 dist/
 build/
-
-graphify-out
-.opencode

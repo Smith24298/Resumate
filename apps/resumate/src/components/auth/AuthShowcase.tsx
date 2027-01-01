@@ -22,8 +22,8 @@ export function AuthShowcase({ variant }: { variant: AuthShowcaseVariant }) {
         </p>
         <p className="font-body text-body-sm text-dark-on-surface-variant mt-1">
           {variant === 'login'
-            ? 'Pick up right where you left off—resumes, cover letters, and role alignment notes in one calm workspace.'
-            : 'Build, compare against real roles, and refine every document in one calm, intentional workspace.'}
+            ? 'Pick up right where you left off—your resumes in one calm workspace.'
+            : 'Build and refine every document in one calm, intentional workspace.'}
         </p>
       </div>
     </aside>

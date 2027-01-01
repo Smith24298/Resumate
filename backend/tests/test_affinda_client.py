@@ -8,7 +8,7 @@ from app.core.affinda.affinda_client import (
 
 
 async def main():
-    file_path = Path("/home/smith/Desktop/Resumate/backend/tests/__samples__/test/Smith_Resume.pdf")
+    file_path = Path(__file__).resolve().parent / "__samples__" / "test" / "synthetic.pdf"
 
     file_bytes = file_path.read_bytes()
 

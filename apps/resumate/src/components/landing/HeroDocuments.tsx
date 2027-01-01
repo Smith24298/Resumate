@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { motion, type Variants } from 'motion/react'
 import { cn } from '../../lib/cn'
 
-export type HeroDocKey = 'resume' | 'cover' | 'portfolio'
+export type HeroDocKey = 'resume' | 'portfolio'
 export type DocPosition = 'center' | 'left' | 'right'
 
 type MotionOffsets = {
@@ -203,60 +203,6 @@ export function ResumeDocument(props: HeroDocumentProps) {
               Creator of QueryPulse
             </p>
           </div>
-        </div>
-      </div>
-    </DocumentFrame>
-  )
-}
-
-export function CoverDocument(props: HeroDocumentProps) {
-  return (
-    <DocumentFrame
-      {...props}
-      docKey="cover"
-      label="cover letter"
-      maxWidthClass="max-w-[455px]"
-      className="bg-[#fbfcf9]"
-    >
-      <DocumentChrome index="02" label="Cover letter" note="Tailored to role" />
-
-      <div className="p-5 sm:p-7">
-        <div className="flex items-baseline justify-between gap-2 border-b border-border-hairline pb-3">
-          <span className="font-headline text-title-md text-deep-evergreen">Alex Morgan</span>
-          <span className="font-mono text-[10px] uppercase tracking-wider text-secondary-text">
-            Oct 2026
-          </span>
-        </div>
-
-        <p className="mt-4 font-body text-[11px] uppercase tracking-[0.14em] text-secondary-text">
-          Northstar Infrastructure · Staff Backend Engineer
-        </p>
-
-        <p className="mt-3 font-body text-[12.5px] font-medium text-deep-evergreen">
-          Dear Hiring Team,
-        </p>
-
-        <div className="mt-2.5 flex flex-col gap-2.5 font-body text-[12.5px] leading-relaxed text-secondary-text">
-          <p>
-            Over the past six years building backend platforms at CloudScale Systems, I have focused
-            on the exact challenges Northstar is solving: predictable API latency, resilient
-            PostgreSQL storage, and clear operational observability.
-          </p>
-          <p>
-            Recently, I led the redesign of our core ingestion API and query routing layer, cutting
-            tail latency by 42% while supporting 3× tenant growth without additional database
-            shards.
-          </p>
-          <p>
-            I would welcome the chance to bring that same care to Northstar&apos;s developer
-            platform.
-          </p>
-        </div>
-
-        <div className="mt-5 border-t border-border-hairline pt-3">
-          <span className="font-body text-[12.5px] font-medium text-deep-evergreen">
-            Sincerely, Alex Morgan
-          </span>
         </div>
       </div>
     </DocumentFrame>

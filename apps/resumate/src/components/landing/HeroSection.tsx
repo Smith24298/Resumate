@@ -10,18 +10,16 @@ import { ArrowRight, ChevronLeft, ChevronRight, MousePointer2 } from 'lucide-rea
 import { cn } from '../../lib/cn'
 import { PATHS } from '../../lib/routes'
 import {
-  CoverDocument,
   PortfolioDocument,
   ResumeDocument,
   type DocPosition,
   type HeroDocKey,
 } from './HeroDocuments'
 
-const DOC_ORDER: HeroDocKey[] = ['resume', 'cover', 'portfolio']
+const DOC_ORDER: HeroDocKey[] = ['resume', 'portfolio']
 
 const DOC_TABS: { key: HeroDocKey; label: string }[] = [
   { key: 'resume', label: 'Resume' },
-  { key: 'cover', label: 'Cover letter' },
   { key: 'portfolio', label: 'Portfolio' },
 ]
 
@@ -133,7 +131,7 @@ export function HeroSection() {
             className="grid max-w-lg grid-cols-3 gap-3 border-t border-border-hairline pt-5"
           >
             {[
-              { term: 'Documents', detail: 'Resume · letter · portfolio' },
+              { term: 'Documents', detail: 'Resume · portfolio' },
               { term: 'History', detail: 'Every version, restorable' },
               { term: 'Export', detail: 'PDF & JSON' },
             ].map((item) => (
@@ -187,7 +185,6 @@ export function HeroSection() {
               className="relative grid items-start cursor-grab select-none touch-pan-y px-2 pb-2 pt-10 active:cursor-grabbing sm:px-4"
             >
               <PortfolioDocument {...docProps('portfolio')} />
-              <CoverDocument {...docProps('cover')} />
               <ResumeDocument {...docProps('resume')} />
             </motion.div>
 

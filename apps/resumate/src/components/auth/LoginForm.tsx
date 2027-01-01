@@ -65,7 +65,7 @@ export function LoginForm() {
           Welcome back to your documents.
         </h1>
         <p className="font-body text-body-md text-secondary-text text-pretty">
-          Sign in to continue editing your resumes, cover letters, and role comparisons.
+          Sign in to continue editing your resumes.
         </p>
       </div>
 
