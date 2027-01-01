@@ -13,6 +13,10 @@ apps/resumate/node_modules/
 apps/resumate/test-results/
 apps/resumate/playwright-report/
 
+# Generated self-signed TLS certs for local/CI smoke testing only — not for
+# production. CI generates its own into a temp dir.
+tests/certs/
+
 # Python packaging
 *.egg-info/
 dist/
