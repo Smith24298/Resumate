@@ -4,7 +4,7 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID, uuid7
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy import Enum as SqlEnum
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -27,12 +27,15 @@ class ShareLink(Base):
     """Capability share link for a resume (raw token is never persisted)."""
 
     __tablename__ = "share_links"
-    __table_args__ = (Index("ix_share_links_resume_created", "resume_id", "created_at"),)
+    __table_args__ = (
+        Index("ix_share_links_resume_created", "resume_id", "created_at"),
+        UniqueConstraint("token_hash"),
+    )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
     resume_id: Mapped[UUID] = mapped_column(ForeignKey("resumes.id", ondelete="CASCADE"), nullable=False, index=True)
     created_by_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
-    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     role: Mapped[ShareRole] = mapped_column(
         SqlEnum(
             ShareRole,
