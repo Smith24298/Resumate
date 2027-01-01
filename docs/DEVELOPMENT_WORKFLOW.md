@@ -33,7 +33,7 @@ Use the coding agent for implementation speed, but keep engineering decisions ev
 4. Add authentication E2E coverage and CI.
 5. Design the resume API contract and implement backend CRUD with ownership checks.
 6. Integrate resume dashboard/editor with real endpoints.
-7. Implement ATS analysis and PDF workflows only after their service contracts are clear.
+7. Verify PDF export workflows against their service contracts.
 
 ## Human learning/review
 

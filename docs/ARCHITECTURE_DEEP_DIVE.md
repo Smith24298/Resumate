@@ -59,8 +59,7 @@ backend/app/
   main.py                  FastAPI app, /health
   api/router.py            Mounts module routers under /api/v1
   core/config.py           Pydantic settings
-  core/redis.py            Shared Redis client (declared, currently unused)
-  core/celery_app.py       Celery app (declared, no tasks yet)
+  core/redis.py            Shared Redis client (used by rate limiting)
   database/base.py         Declarative Base
   database/session.py      Engine + SessionLocal
   database/dependencies.py get_db request dependency
@@ -601,11 +600,6 @@ compilation. `npm test` and `npm run test:e2e` exist for local/CI expansion.
 
 These are observed in the current source and worth tracking:
 
-- **ATS/job analysis is not exposed.** The analysis router is commented out in
-  `backend/app/api/router.py`.
-- **Redis and Celery are declared but unused.** `core/redis.py` and
-  `core/celery_app.py` create clients/apps, but no request path or task uses
-  them yet.
 - **No refresh-token cleanup job.** Expired/revoked rows remain until a future
   maintenance task replaces them.
 - **`is_active` is not checked at login.** It is enforced by the resume

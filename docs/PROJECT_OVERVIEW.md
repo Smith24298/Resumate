@@ -2,9 +2,8 @@
 
 ## Product
 
-Resumate is an AI-powered resume and career platform. Its intended direction includes job-description-aware ATS analysis, resume improvement suggestions, multiple resume templates, resume editing, and PDF export.
-
-The product must evaluate resumes against a supplied job description rather than presenting a generic score as meaningful ATS analysis.
+Resumate is a resume platform. Its intended direction includes multiple resume
+templates, resume editing, and PDF export.
 
 ## Product principles
 
@@ -45,7 +44,6 @@ Resume reads and writes are scoped to the current user.
 
 **Not yet in scope:**
 
-- ATS analysis (the analysis router is not mounted).
 - Version history and sharing/review links.
 - Email-based password reset.
 

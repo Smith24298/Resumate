@@ -136,8 +136,6 @@ maps slugs to React rendering components, so no executable code is stored in the
 database. The route is public and returns only `is_active = true` rows.
 
 
-## Job analysis
-
 Job analysis is not currently available over HTTP. The analysis router is not
 included by `app/api/router.py`. Do not rely on its schemas or internal module
 code as a published API contract until routes are registered and covered by

@@ -60,7 +60,7 @@ Current E2E coverage:
    persists the selected template.
 10. Section JSON editing keeps the last valid document on invalid input.
 
-ATS analysis is not a registered backend route. PDF export is covered by the
+PDF export is covered by the
 browser suite for the professional and technical templates.
 
 ## Test environment

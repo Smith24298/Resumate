@@ -14,7 +14,7 @@ LaTeX view. Invalid JSON never replaces the last valid document. `/profile`
 edits the full name, persists the light/dark/system appearance preference, and
 changes the password directly.
 
-ATS analysis is not mounted. PDF export is available from the editor, and JSON
+export is available from the editor, and JSON
 export is available from the dashboard and editor. Version history and
 sharing/review links are implemented. The dashboard and editor include a Share
 button linking to `/resume/:id/shares` for share-link management, and public
