@@ -73,8 +73,10 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
       API_PREFIX: ${API_PREFIX}
-    command: alembic upgrade head
+    command: sh -c "/app/.venv/bin/python -m alembic upgrade head"
     networks:
       - resumate
 
@@ -108,7 +110,7 @@ services:
       LATEX_ENGINE: ${LATEX_ENGINE}
       LATEX_COMPILE_TIMEOUT_SECONDS: ${LATEX_COMPILE_TIMEOUT_SECONDS}
       LATEX_USE_DOCKER: ${LATEX_USE_DOCKER}
-    command: uvicorn app.main:app --host 0.0.0.0 --port 5000
+    command: /app/.venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 5000
     networks:
       - resumate
 
