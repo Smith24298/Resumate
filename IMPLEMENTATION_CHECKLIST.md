@@ -119,11 +119,18 @@ migration runs.
   - `EditorTopBar` — "History" button opening the current resume's version history
 - API client (`versionsApi`) with typed interfaces mirroring the backend schemas.
 
-## Sharing / review links — MISSING
+## Sharing / review links — COMPLETE
 
 - Share links, tokens hashed (never raw), reader/reviewer roles, expiration,
   revocation, reviewer comments, suggested changes, public `/share/:token` view,
-- No backend routes, no frontend share dialog/reviewer UI, no E2E.
+- Backend: `share_links`, `share_comments`, `share_suggested_changes` tables,
+  migration `a7b3c9d1e2f4`. Owner routes: list, create, get, update, revoke,
+  delete, comments, suggestions approve/reject, review bundle. Public routes
+  under `/api/v1/public/shares/{token}`: resolve, comment, suggest, download PDF.
+- Frontend: Share button in EditorTopBar, `/resume/:id/shares` management page,
+  ShareDialog, ShareLinkItem, ReviewActivityPanel, `/share/:token` public page.
+- E2E coverage: reader/view-only, reviewer comment+suggest, invalid/expired
+  links, editor regression.
 
 ## Job intelligence — MISSING
 

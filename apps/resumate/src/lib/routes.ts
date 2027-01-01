@@ -9,6 +9,8 @@ export const PATHS = {
   resume: (id: string) => `/resume/${encodeURIComponent(id)}`,
   resumeImportReview: (importId: string) => `/resumes/imports/${encodeURIComponent(importId)}/review`,
   resumeVersionHistory: (id: string) => `/resume/${encodeURIComponent(id)}/versions`,
+  resumeShares: (id: string) => `/resume/${encodeURIComponent(id)}/shares`,
+  publicShare: (token: string) => `/share/${encodeURIComponent(token)}`,
 } as const
 
 /** Backwards-compatible aliases for older auth components. */

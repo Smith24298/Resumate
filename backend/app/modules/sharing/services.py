@@ -259,7 +259,7 @@ def create_share(
     db.add(share)
     db.commit()
     db.refresh(share)
-    return share
+    return share, raw_token
 
 
 def update_share(db: Session, share: ShareLink, payload: UpdateShareRequest) -> ShareLink:

@@ -16,9 +16,9 @@ changes the password directly.
 
 ATS analysis is not mounted. PDF export is available from the editor, and JSON
 export is available from the dashboard and editor. Version history and
-sharing/review links are not implemented; the landing page labels them as in
-development. Do not add navigation or UI that implies other unavailable features
-are implemented.
+sharing/review links are implemented. The dashboard and editor include a Share
+button linking to `/resume/:id/shares` for share-link management, and public
+shared resumes are viewable at `/share/:token`.
 
 ## Visual direction
 

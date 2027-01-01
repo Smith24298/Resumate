@@ -8,15 +8,14 @@ from sqlalchemy import select
 from app.core.redis.rate_limit import enforce_rate_limit
 from app.modules.auth.dependencies import require_same_origin
 from app.modules.resumes.dependencies import CurrentUser, DatabaseSession
-from app.modules.resumes.models import Resume
 from app.modules.sharing.models import ShareComment, ShareLink, SuggestedChange, SuggestionStatus
 from app.modules.sharing.schemas import (
     ApproveSuggestionRequest,
     ApproveSuggestionResponse,
     CreateShareRequest,
     OwnerCommentRequest,
-    ResolveCommentRequest,
     RejectSuggestionRequest,
+    ResolveCommentRequest,
     ResumeReviewBundle,
     ReviewCounts,
     ShareCommentOut,
@@ -35,8 +34,8 @@ from app.modules.sharing.services import (
     get_owned_suggestion,
     grouped_share_counts,
     reject_suggestion,
-    revoke_share,
     review_comment_resolved,
+    revoke_share,
     serialize_comment,
     serialize_share_summary,
     serialize_suggestion,
@@ -94,12 +93,12 @@ def create_share_endpoint(
         identity=f"user:{current_user.id}",
     )
     resume = get_owned_resume(db, resume_id, current_user.id)
-    share = create_share(db, resume=resume, user_id=current_user.id, payload=payload)
+    share, raw_token = create_share(db, resume=resume, user_id=current_user.id, payload=payload)
     summary = serialize_share_summary(db, share)
     return ShareLinkCreated(
         **summary.model_dump(),
-        token=payload_extracted_token(share, db),
-        share_path="",
+        token=raw_token,
+        share_path=f"/share/{raw_token}",
     )
 
 

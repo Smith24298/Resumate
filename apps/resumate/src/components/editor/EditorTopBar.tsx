@@ -3,7 +3,7 @@
 // the user currently sees.
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Download, FileDown, History, LayoutTemplate, Loader2, Redo2, Undo2 } from 'lucide-react'
+import { ArrowLeft, Download, FileDown, History, LayoutTemplate, Loader2, Redo2, Share2, Undo2 } from 'lucide-react'
 import { downloadBlob, downloadJson, safeFileName } from '../../lib/download'
 import { PATHS } from '../../lib/routes'
 import { getValidatedDocument } from '../../model/validation'
@@ -85,6 +85,17 @@ export function EditorTopBar({ resumeId }: { resumeId: string }) {
       >
         <History className="h-3.5 w-3.5" />
         History
+      </button>
+
+      <button
+        type="button"
+        onClick={() => navigate(PATHS.resumeShares(resumeId))}
+        title="Manage share links for this resume"
+        aria-label="Share links"
+        className="inline-flex items-center gap-1.5 rounded border border-border-hairline bg-pure-white px-2.5 py-1.5 text-xs font-medium text-main-text hover:border-primary-teal hover:bg-soft-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-teal"
+      >
+        <Share2 className="h-3.5 w-3.5" />
+        Share
       </button>
 
       <div className="flex items-center gap-1" role="group" aria-label="Undo and redo">

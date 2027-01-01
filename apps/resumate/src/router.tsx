@@ -13,6 +13,8 @@ import { RegisterPage } from './pages/RegisterPage'
 import { ResumeImportReviewPage } from './pages/ResumeImportReviewPage'
 import { SessionPage } from './pages/SessionPage'
 import { VersionHistoryPage } from './components/version-history/VersionHistoryPage'
+import { ShareManagementPage } from './components/sharing/ShareManagementPage'
+import { PublicSharePage } from './components/sharing/PublicSharePage'
 
 export const routes: RouteObject[] = [
   { path: PATHS.landing, element: <LandingPage /> },
@@ -51,6 +53,18 @@ export const routes: RouteObject[] = [
         <VersionHistoryPage />
       </ProtectedRoute>
     ),
+  },
+  {
+    path: '/resume/:id/shares',
+    element: (
+      <ProtectedRoute>
+        <ShareManagementPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/share/:token',
+    element: <PublicSharePage />,
   },
   { path: '*', element: <NotFoundPage /> },
 ]

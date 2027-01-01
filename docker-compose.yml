@@ -1,5 +1,26 @@
+# Resumate — full local stack.
+#
+# Brings up every dependent service with a single command:
+#
+#   docker compose --env-file .env.docker up --build
+#
+# Services:
+#   postgres  — application database (port 5433 on host)
+#   redis     — rate limiting / caching (port 6380 on host)
+#   latex     — PDF compilation (used by the backend via docker socket)
+#   affinda   — PDF/DOCX import parsing (port 8000 on host)
+#   backend   — FastAPI API (port 5000 on host)
+#   frontend  — Vite dev server (port 5173 on host)
+#
+# The backend and frontend are wired together through Docker's internal
+# network. The frontend proxies /api to the backend, so cookies and
+# same-origin checks work naturally.
 
 services:
+  ########################################################################
+  # Infrastructure
+  ########################################################################
+
   postgres:
     image: postgres:18.7
     container_name: resumate-postgres
@@ -13,13 +34,13 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql
     healthcheck:
-      test:
-        - CMD-SHELL
-        - pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 10s
+    networks:
+      - resumate
 
   redis:
     image: redis:8.12.0
@@ -35,14 +56,16 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - resumate
 
   latex:
     image: texlive/texlive:latest
     container_name: resumate-latex
     restart: unless-stopped
-    # Kept running so the image is available locally for Docker-based compilation.
-    # The backend does not exec into this container; it runs ephemeral `docker run`
-    # compilations using LATEX_DOCKER_IMAGE when LATEX_USE_DOCKER=true.
+    # Kept running so the image is available locally. The backend runs
+    # ephemeral `docker run` compilations against this image via the
+    # Docker socket when LATEX_USE_DOCKER=true.
     command: ["sleep", "infinity"]
     healthcheck:
       test: ["CMD", "pdflatex", "--version"]
@@ -50,14 +73,85 @@ services:
       timeout: 10s
       retries: 3
       start_period: 10s
-      
+    networks:
+      - resumate
+
   affinda:
     image: affinda/resume-parser:latest
     container_name: resumate-affinda
     restart: unless-stopped
     ports:
       - "127.0.0.1:8000:8000"
+    networks:
+      - resumate
+
+  ########################################################################
+  # Backend — FastAPI
+  ########################################################################
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: resumate-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5000:5000"
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      TEST_DATABASE_URL: ${TEST_DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      API_PREFIX: ${API_PREFIX}
+      APP_ENV: ${APP_ENV}
+      DEBUG: ${DEBUG}
+      AFFINDA_BASE_URL: ${AFFINDA_BASE_URL}
+      LATEX_USE_DOCKER: ${LATEX_USE_DOCKER}
+      LATEX_DOCKER_IMAGE: ${LATEX_DOCKER_IMAGE}
+      LATEX_ENGINE: pdflatex
+      LLM_PROVIDER: ${LLM_PROVIDER}
+      GROQ_API_KEY: ${GROQ_API_KEY}
+      GROQ_MODEL: ${GROQ_MODEL}
+    volumes:
+      # Mount the Docker socket so the backend can compile LaTeX PDFs in
+      # ephemeral containers when LATEX_USE_DOCKER=true.
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: sh -c "uv run alembic upgrade head && uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port 5000 --reload"
+    networks:
+      - resumate
+
+  ########################################################################
+  # Frontend — React + Vite (dev server)
+  ########################################################################
+
+  frontend:
+    build:
+      context: ./apps/resumate
+      dockerfile: Dockerfile
+      target: dev
+    container_name: resumate-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+    ports:
+      - "127.0.0.1:5173:5173"
+    environment:
+      # Same-origin proxy: Vite forwards /api/* to the backend container.
+      VITE_API_BASE_URL: /api/v1
+      VITE_API_PROXY_TARGET: http://backend:5000
+    networks:
+      - resumate
 
 volumes:
   postgres_data:
   redis_data:
+
+networks:
+  resumate:
+    driver: bridge
