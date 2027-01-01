@@ -32,6 +32,15 @@ CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173"]
 
 FROM nginx:alpine AS runner
 
+# Generate a self-signed TLS certificate so Secure session cookies can be
+# tested end-to-end over HTTPS in production. Not for use outside local/CI.
+RUN apk add --no-cache openssl \
+    && openssl req -x509 -newkey rsa:2048 -nodes \
+        -keyout /etc/nginx/server.key \
+        -out /etc/nginx/server.crt \
+        -days 1 \
+        -subj "/CN=localhost"
+
 COPY --from=builder /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
