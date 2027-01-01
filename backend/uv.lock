@@ -772,7 +772,7 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'dev'" },
     { name = "python-multipart", specifier = ">=0.0.34" },
     { name = "redis" },
-    { name = "ruff", marker = "extra == 'dev'" },
+    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.17.6,<0.18" },
     { name = "sqlalchemy" },
     { name = "uvicorn", extras = ["standard"] },
 ]
