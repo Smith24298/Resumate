@@ -93,7 +93,11 @@ services:
       REDIS_URL: ${REDIS_URL}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY}
       API_PREFIX: ${API_PREFIX}
-    command: sh -c "/app/.venv/bin/python -m alembic upgrade head"
+      # Explicit production migration target: PROD_DATABASE_URL must be set so
+      # alembic migrates the intended production database and never silently
+      # falls back to a dev/test URL.
+      PROD_DATABASE_URL: ${PROD_DATABASE_URL}
+    command: sh -c "/app/.venv/bin/python -m alembic -x target=prod upgrade head"
     networks:
       - resumate
 
@@ -156,12 +160,13 @@ services:
     ports:
       - "127.0.0.1:80:80"
       - "127.0.0.1:443:443"
-    environment:
-      # Same-origin proxy: nginx forwards /api/* to the backend container.
-      VITE_API_BASE_URL: /api/v1
-      # VITE_API_PROXY_TARGET intentionally omitted: it only affects the Vite
-      # dev server. In production nginx (runner stage) proxies /api to the
-      # backend per nginx.conf.
+    # No Vite env vars are required at runtime: VITE_API_BASE_URL is baked
+    # into the SPA at build time (import.meta.env, defaulting to /api/v1 in
+    # src/lib/apiClient.ts) and nginx serves the static build. Same-origin
+    # /api/* proxying to the backend is handled by nginx.conf.
+    # VITE_API_PROXY_TARGET intentionally omitted: it only affects the Vite
+    # dev server. In production nginx (runner stage) proxies /api to the
+    # backend per nginx.conf.
     # TLS certificates are mounted at runtime by the operator and are NOT part
     # of this image (the runner stage no longer generates a self-signed cert).
     # Mount real certs at /etc/nginx/server.crt and /etc/nginx/server.key;
