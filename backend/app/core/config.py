@@ -73,6 +73,11 @@ class Settings(BaseSettings):
     LATEX_DOCKER_CPUS: str = "1.0"
     LATEX_DOCKER_MEMORY: str = "512m"
     LATEX_DOCKER_PIDS: str = "128"
+    # Origin of the frontend (Vercel) when frontend and backend are on separate
+    # hosts. Allows require_same_origin to accept credentialed API requests
+    # proxied through the frontend domain. Unset when frontend and backend share
+    # an origin (local dev, Docker Compose).
+    FRONTEND_ORIGIN: str | None = None
     AFFINDA_BASE_URL: str = "http://localhost:8000"
     AFFINDA_TIMEOUT: float = 60.0
     RESUME_IMPORT_MAX_BYTES: int = 10 * 1024 * 1024

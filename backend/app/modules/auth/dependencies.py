@@ -13,6 +13,7 @@ from fastapi import Cookie, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database.dependencies import get_db
 from app.modules.auth.tokens import decode_access_token
 from app.modules.users.models import User
@@ -34,7 +35,14 @@ def _normalized_origin(origin: str) -> tuple[str, str, int] | None:
 
 
 def require_same_origin(request: Request) -> None:
-    """Reject browser requests carrying an Origin from a different origin."""
+    """Reject browser requests carrying an Origin from a different origin.
+
+    The frontend and backend normally share an origin, so the supplied Origin
+    must match request.base_url. When they are deployed on separate hosts (for
+    example Vercel frontend + a dedicated backend host proxied through the
+    frontend domain), FRONTEND_ORIGIN is additionally allowed so credentialed
+    API requests proxied through the frontend are not rejected.
+    """
 
     origin = request.headers.get("origin")
     if origin is None:
@@ -42,7 +50,14 @@ def require_same_origin(request: Request) -> None:
 
     request_origin = _normalized_origin(str(request.base_url))
     supplied_origin = _normalized_origin(origin)
-    if request_origin is None or supplied_origin != request_origin:
+
+    allowed: set[tuple[str, str, int] | None] = {request_origin}
+    if settings.FRONTEND_ORIGIN:
+        frontend = _normalized_origin(settings.FRONTEND_ORIGIN)
+        if frontend is not None:
+            allowed.add(frontend)
+
+    if request_origin is None or supplied_origin not in allowed:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Cross-origin request rejected",
